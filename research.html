@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @head -->
+  <link rel="stylesheet" href="/src/css/pages.css">
+  <title>Research | Subrosa</title>
+  <meta name="description" content="Test results, open questions and the standards Subrosa uses.">
+</head>
+<body>
+  <!-- @nav -->
+  <main id="main" class="wrap">
+    <div class="top"><p class="lab">Research</p><h1>What we've tested.</h1><p class="lede">Our checks, their results, and the standards we use.</p><svg class="fig" viewBox="0 0 400 400" fill="none" stroke="currentColor" aria-hidden="true"><g class="orb" opacity=".5"><circle cx="200" cy="200" r="190" stroke-dasharray="2 9"/><circle cx="390" cy="200" r="3.5" fill="currentColor"/></g><g class="orb b" opacity=".7"><circle cx="200" cy="200" r="150" stroke-dasharray="1 6"/><circle cx="200" cy="50" r="2.5" fill="currentColor"/></g><g id="petals" stroke-width="1.1"></g></svg></div>
+    <section class="sec doclist"><p class="lab">Documents</p><h2>Read the docs.</h2>
+      <div style="height:20px"></div><a href="/docs"><b>Overview</b><span>What Subrosa is and why we made it.</span><span>1 min</span></a><a href="/docs/guide"><b>App guide</b><span>Receive, send, find and withdraw, step by step.</span><span>2 min</span></a><a href="/docs/contracts"><b>Contracts and network</b><span>Addresses, chain settings and the calls we make.</span><span>2 min</span></a><a href="/docs/threats"><b>Threat model</b><span>Who could be watching, and what they'd find out.</span><span>2 min</span></a><a href="/docs/limits"><b>Limits</b><span>What to know when you use it.</span><span>1 min</span></a></section>
+    <section class="sec"><p class="lab">Checks</p><h2>Results.</h2>
+      <div class="tw"><table><thead><tr><th>Check</th><th>Result</th><th>Status</th></tr></thead><tbody><tr><td>Agreement with the reference library</td><td>ScopeLift's SDK recognises the addresses we make, and we recognise theirs. Both recover the same keys.</td><td class="m">Passed</td></tr><tr><td>Contract bytecode</td><td>Announcer and Multicall3 are identical to Ethereum mainnet. The registry differs only in its built-in chain values.</td><td class="m">Passed</td></tr><tr><td>Payment on mainnet state</td><td>We simulated a full payment against live Robinhood Chain data. No ETH was sent.</td><td class="m">Passed</td></tr></tbody></table></div></section>
+    <section class="sec doclist"><p class="lab">Standards</p><h2>What it's based on.</h2>
+      <div style="height:20px"></div><a href="https://eips.ethereum.org/EIPS/eip-5564"><b>ERC-5564</b><span>Stealth addresses: the scheme and the announcer.</span><span>eips.ethereum.org</span></a><a href="https://eips.ethereum.org/EIPS/eip-6538"><b>ERC-6538</b><span>The registry of stealth meta-addresses.</span><span>eips.ethereum.org</span></a><a href="https://github.com/ScopeLift/stealth-address-erc-contracts"><b>Reference contracts</b><span>Source and deployment addresses.</span><span>github.com</span></a></section>
+    <a class="next" href="/app"><span>Next<b>Open the app</b></span><svg class="ic e" aria-hidden="true"><use href="#e"/></svg></a>
+  </main>
+  <!-- @foot -->
+  <script type="module" src="/src/js/page.js"></script>
+</body>
+</html>

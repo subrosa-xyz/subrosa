@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @head -->
+  <link rel="stylesheet" href="/src/css/pages.css">
+  <title>Why privacy | Subrosa</title>
+  <meta name="description" content="What a Subrosa payment hides, what it doesn't, and how to stay private.">
+</head>
+<body>
+  <!-- @nav -->
+  <main id="main" class="wrap">
+    <div class="top"><p class="lab">Why privacy</p><h1>What it hides and what it doesn't.</h1><p class="lede">Subrosa hides who got paid. Everything else about the payment is public, and this page shows which is which.</p><svg class="fig" viewBox="0 0 400 400" fill="none" stroke="currentColor" aria-hidden="true"><g class="orb" opacity=".5"><circle cx="200" cy="200" r="190" stroke-dasharray="2 9"/><circle cx="390" cy="200" r="3.5" fill="currentColor"/></g><g class="orb b" opacity=".7"><circle cx="200" cy="200" r="150" stroke-dasharray="1 6"/><circle cx="200" cy="50" r="2.5" fill="currentColor"/></g><g id="petals" stroke-width="1.1"></g></svg></div>
+    <section class="sec"><p class="lab">What the network sees</p><h2>What people can look up.</h2>
+      <div class="two"><div><h3>Public</h3><ul class="ticks"><li>The sender's wallet address</li><li>The amount</li><li>The time</li><li>The one-time address, and where its money goes next</li><li>That the payment used a stealth address</li></ul></div><div><h3>Not on chain</h3><ul class="ticks no"><li>Who received it</li><li>The recipient's main wallet</li><li>What else they were paid, and by whom</li><li>What they hold in total</li></ul></div></div></section>
+    <section class="sec"><p class="lab">Two keys</p><h2>Which key to share, and with whom.</h2>
+      <div class="tw"><table><thead><tr><th>Key</th><th>What it can do</th><th>Who should have it</th></tr></thead><tbody><tr><td>Spending key</td><td>Together with the viewing key, it can spend every payment.</td><td>Only you</td></tr><tr><td>Viewing key</td><td>Shows every payment made to your quiet address. It can't move any of them.</td><td>Your accountant or auditor</td></tr><tr><td>Quiet address</td><td>People use it to pay you. It doesn't show what you've received.</td><td>Anyone</td></tr></tbody></table></div><p class="fine">A viewing key doesn't expire and you can't take it back. If you only want to show someone part of your income, use a separate wallet for it from the start.</p></section>
+    <section class="sec"><p class="lab">Limits</p><h2>What to keep in mind.</h2>
+      <div class="notes"><div><h3>People can see who sent it</h3><p>Your wallet shows up as the sender, along with the amount. Only the recipient is hidden.</p></div><div><h3>Choose your withdrawal wallet</h3><p>If you move the money to a wallet people know is yours, that link is public for good. Collecting several one-time addresses into one wallet has the same problem.</p></div><div><h3>Odd amounts are easy to spot</h3><p>If 1.2345 ETH comes in and 1.2344 ETH goes out somewhere an hour later, people can guess it's the same money.</p></div><div><h3>It gets stronger with more users</h3><p>The more people use stealth payments on the chain, the less timing gives away. With only a few, timing can narrow it down.</p></div><div><h3>Your endpoint sees your IP address</h3><p>It also sees which addresses you look up. You can use your own node instead.</p></div><div><h3>It uses Ethereum's cryptography</h3><p>Like every Ethereum wallet, it isn't quantum resistant. Announcements stay on chain, so a future quantum computer could link old payments.</p></div></div></section>
+    <section class="sec"><p class="lab">Tips</p><h2>How to stay private.</h2>
+      <ol class="steps"><li><p>Don't withdraw to a wallet people know is yours.</p></li><li><p>Spend from each one-time address on its own. Don't combine them.</p></li><li><p>Stick to round amounts, and wait a while before moving them.</p></li><li><p>Receive with one wallet and spend with another.</p></li><li><p>Only give your viewing key to someone who's allowed to see everything.</p></li><li><p>Only sign the key message on usesubrosa.xyz. Anyone who gets that signature has your keys.</p></li></ol></section>
+    <a class="next" href="/explorer"><span>Next<b>Explorer</b></span><svg class="ic e" aria-hidden="true"><use href="#e"/></svg></a>
+  </main>
+  <!-- @foot -->
+  <script type="module" src="/src/js/page.js"></script>
+</body>
+</html>

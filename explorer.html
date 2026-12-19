@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @head -->
+  <link rel="stylesheet" href="/src/css/pages.css">
+  <title>Explorer | Subrosa</title>
+  <meta name="description" content="Robinhood Chain mainnet, live: blocks, gas, and a lookup for quiet payment announcements.">
+</head>
+<body>
+  <!-- @nav -->
+  <main id="main" class="wrap">
+    <div class="top sm"><p class="lab">Robinhood Chain mainnet, read only</p><h1>Explorer</h1><p class="lede">Browse live blocks, or look up a quiet payment to see what it shows.</p></div>
+    <div class="box"><header>Network <span class="st" data-status>Connecting…</span></header>
+      <dl class="ex-stats"><div><dt>Block height</dt><dd id="xH">…</dd></div><div><dt>Block time</dt><dd id="xP">…</dd></div><div><dt>Base fee</dt><dd id="xF">…</dd></div><div><dt>Transactions per block</dt><dd id="xT">…</dd></div><div><dt>Ethereum block</dt><dd id="xL">…</dd></div></dl></div>
+    <div class="box"><header>Gas used per block <span id="cNow">Newest blocks, as they arrive</span></header><div class="in2"><canvas id="chart" role="img" aria-label="Bar chart of gas used in the newest blocks"></canvas></div></div>
+    <div class="box"><header>Find a block, transaction or address</header><div class="in2 form">
+      <form class="search" id="q"><label class="sr" for="qi">Block number, hash or address</label><input class="in" id="qi" placeholder="Block number, 0x hash or 0x address" autocomplete="off" spellcheck="false"><button class="btn pri">Search</button></form>
+      <div id="res" role="status"></div></div></div>
+    <div class="box"><header>Latest blocks <button class="chip" id="hold" aria-pressed="false">Pause</button></header><div class="tw"><table><thead><tr><th>Height</th><th>Time UTC</th><th>Transactions</th><th>Gas used</th><th>Size</th><th>Block hash</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+    <p class="fine" style="margin:26px 0 80px">Your browser reads these from public endpoints. Blocks come in about ten times a second, so the list skips some of them.</p>
+  </main>
+  <!-- @foot -->
+  <script type="module" src="/src/js/explorer.js"></script>
+</body>
+</html>

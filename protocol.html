@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @head -->
+  <link rel="stylesheet" href="/src/css/pages.css">
+  <title>Protocol | Subrosa</title>
+  <meta name="description" content="How a Subrosa payment works on Robinhood Chain, step by step.">
+</head>
+<body>
+  <!-- @nav -->
+  <main id="main" class="wrap">
+    <div class="top"><p class="lab">Protocol</p><h1>How a payment works.</h1><p class="lede">Subrosa is a front end for contracts that were already on Robinhood Chain. We didn't add any of our own, so there's no Subrosa contract holding your money.</p><svg class="fig" viewBox="0 0 400 400" fill="none" stroke="currentColor" aria-hidden="true"><g class="orb" opacity=".5"><circle cx="200" cy="200" r="190" stroke-dasharray="2 9"/><circle cx="390" cy="200" r="3.5" fill="currentColor"/></g><g class="orb b" opacity=".7"><circle cx="200" cy="200" r="150" stroke-dasharray="1 6"/><circle cx="200" cy="50" r="2.5" fill="currentColor"/></g><g id="petals" stroke-width="1.1"></g></svg></div>
+    <section class="sec"><p class="lab">The pieces</p><h2>What it's made of.</h2>
+      <div class="tw"><table><thead><tr><th>Piece</th><th>Used for</th><th>Size or address</th><th>What to know</th></tr></thead><tbody><tr><td>ERC-5564<small>scheme 1</small></td><td>Making one-time addresses, and the format of the announcement.</td><td class="m">ephemeral key 33 B<br>view tag 1 B</td><td>A published Ethereum standard. We checked our version against the ScopeLift reference library.</td></tr><tr><td>ERC5564Announcer<small>contract</small></td><td>Emits one public event per payment, so the recipient can find it.</td><td class="m">0x55649E01…5564</td><td>Holds no funds. Its bytecode here is identical to Ethereum mainnet.</td></tr><tr><td>ERC6538Registry<small>contract</small></td><td>Optional. Lets a wallet address point to its quiet address.</td><td class="m">0x6538E6bf…6538</td><td>Same code as Ethereum mainnet, apart from its built-in chain values.</td></tr><tr><td>Multicall3<small>contract</small></td><td>Pays and announces in one transaction. If one part fails, the whole thing does.</td><td class="m">0xcA11bde0…CA11</td><td>Bytecode identical to Ethereum mainnet.</td></tr><tr><td>secp256k1<small>elliptic curve</small></td><td>All the keys, same as any Ethereum wallet.</td><td class="m">public key 33 B<br>private key 32 B</td><td>The curve every Ethereum wallet uses. Like those wallets, it isn't quantum resistant.</td></tr><tr><td>keccak-256<small>hash</small></td><td>Turning the shared secret into an address and a view tag.</td><td class="m">32 B</td><td>The same hash Ethereum uses.</td></tr></tbody></table></div></section>
+    <section class="sec"><p class="lab">One payment</p><h2>What happens when someone pays you.</h2>
+      <ol class="steps"><li><div><h3>You share a quiet address</h3><p>It contains two public keys, one for spending and one for viewing. It doesn't show your balance or any past payments.</p><pre>st:robinhoodchain:0x &lt;spend key, 33 bytes&gt; &lt;view key, 33 bytes&gt;</pre></div></li><li><div><h3>The sender makes a throwaway key</h3><p>Combining it with your viewing key gives a secret that only you and the sender can work out.</p><pre>s = keccak256( ephemeral private · view public )</pre></div></li><li><div><h3>The secret makes a new address</h3><p>Adding the secret to your spending key gives a new public key, and that gives a new address. Other people can't connect it to you.</p><pre>one-time address = address( spend public + s · G )</pre></div></li><li><div><h3>Payment and announcement go out together</h3><p>The announcement contains the throwaway public key and the view tag, which is the first byte of the secret.</p><pre>Multicall3.aggregate3Value([ pay address, announce(1, address, key, tag) ])</pre></div></li><li><div><h3>You find it and spend it</h3><p>Your viewing key spots the payment. To move the money you also need your spending key.</p><pre>one-time private key = spend private + s   (mod n)</pre></div></li></ol></section>
+    <section class="sec"><p class="lab">On this device</p><h2>Try it here.</h2>
+      <p class="lede">This uses the same code as the app, with a made-up recipient. Nothing is sent or saved.</p>
+      <div class="box"><header>One-time address <span id="dMs"></span></header><div class="in2"><dl class="kv"><div><dt>Quiet address</dt><dd id="dMeta">…</dd></div><div><dt>One-time address</dt><dd id="dAddr">…</dd></div><div><dt>View tag</dt><dd id="dTag">…</dd></div><div><dt>Recipient can find it</dt><dd id="dMine">…</dd></div><div><dt>A stranger can find it</dt><dd id="dOther">…</dd></div><div><dt>Recovered key opens it</dt><dd id="dKey">…</dd></div></dl><button class="btn line sm" id="dAgain" style="margin-top:18px">Make another</button></div></div></section>
+    <a class="next" href="/privacy"><span>Next<b>Why privacy</b></span><svg class="ic e" aria-hidden="true"><use href="#e"/></svg></a>
+  </main>
+  <!-- @foot -->
+  <script type="module" src="/src/js/page.js"></script>
+</body>
+</html>

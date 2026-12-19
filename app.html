@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @head -->
+  <link rel="stylesheet" href="/src/css/pages.css">
+  <title>App | Subrosa</title><meta name="description" content="Receive, send, find and withdraw quiet ETH payments on Robinhood Chain.">
+  <meta name="referrer" content="no-referrer">
+</head>
+<body>
+  <!-- @nav -->
+  <main id="main" class="wrap">
+    <div class="top sm"><p class="lab">The app, Robinhood Chain mainnet</p><h1>Send and receive ETH.</h1><p class="lede">You're on mainnet, so payments use real ETH. The app tests each one before you confirm it.</p></div>
+    <div class="shell">
+      <div>
+        <div class="tabs" role="tablist" aria-label="What to do"><button role="tab" id="t-receive" aria-controls="receive" aria-selected="true">Receive</button><button role="tab" id="t-send" aria-controls="send" aria-selected="false" tabindex="-1">Send</button><button role="tab" id="t-find" aria-controls="find" aria-selected="false" tabindex="-1">Find and withdraw</button></div>
+
+        <section class="box" id="receive" role="tabpanel" aria-labelledby="t-receive"><header>Your quiet address</header><div class="in2 form">
+          <div id="noKeys" class="form"><p>Your wallet signs a message, and this page turns the signature into two keys: one to find payments and one to spend them. The same wallet always gives the same keys, so there's nothing extra to write down.</p>
+            <p class="hint">You'll be asked to sign the same message twice, so we can check your wallet gives the same signature each time. If it didn't, you couldn't get back to your payments later. Only sign this message on usesubrosa.xyz.</p>
+            <div class="btns"><button class="btn pri" id="makeKeys">Make my keys</button></div></div>
+          <div id="hasKeys" class="form" hidden>
+            <div><p class="fld" style="margin-bottom:8px">Share this to get paid</p><div class="val" id="meta"></div></div>
+            <div class="btns"><button class="btn pri sm" data-copy data-from="#meta">Copy address</button><button class="btn line sm" id="register">Link it to my wallet address</button></div>
+            <p class="hint" id="regHint">Optional. This puts your quiet address in the public ERC-6538 registry, so people can pay you using your normal wallet address. It costs gas. The payments themselves still aren't linked to you.</p>
+            <details><summary>Viewing key, for an accountant</summary><div class="form"><p class="hint">Anyone with this key can see every payment made to this address, old and new. They can't spend. You can't take it back once you've shared it.</p><div class="val" id="vk" hidden></div><div class="btns"><button class="btn line sm" id="showVk">Show the viewing key</button><button class="btn line sm" id="copyVk" data-copy data-from="#vk" hidden>Copy viewing key</button></div></div></details>
+          </div><div id="mReceive" role="status"></div></div></section>
+
+        <section class="box" id="send" role="tabpanel" aria-labelledby="t-send" hidden><header>Send ETH</header><form class="in2 form" id="sendForm">
+          <label class="fld">To<input class="in" id="to" placeholder="st:robinhoodchain:0x… or a linked 0x wallet address" autocomplete="off" spellcheck="false" required></label>
+          <label class="fld">Amount, ETH<input class="in" id="amount" inputmode="decimal" placeholder="0.01" autocomplete="off" required></label>
+          <div id="preview" hidden><dl class="kv"><div><dt>Amount</dt><dd id="pAmt"></dd></div><div><dt>One-time address</dt><dd id="pAddr"></dd></div><div><dt>Network fee, estimated</dt><dd id="pFee"></dd></div><div><dt>Subrosa fee</dt><dd>None</dd></div></dl></div>
+          <p class="hint">Your wallet, the amount and the time will be public. The recipient won't be. The payment and its announcement go out in one transaction, so if one fails, neither goes through.</p>
+          <div class="btns"><button class="btn pri" id="sendBtn">Review payment</button><button class="btn line" type="button" id="cancel" hidden>Change it</button></div><div id="mSend" role="status"></div></form></section>
+
+        <section class="box" id="find" role="tabpanel" aria-labelledby="t-find" hidden><header>Find payments made to you</header><div class="in2 form">
+          <form id="findForm" class="form"><label class="fld">Transaction hash, from the sender<input class="in" id="txh" placeholder="0x…" autocomplete="off" spellcheck="false"></label><div class="btns"><button class="btn pri">Check this payment</button><button class="btn line" type="button" id="scan">Find my payments</button></div></form>
+          <p class="hint"><b>Find my payments</b> goes through about the last 12 hours and takes up to a minute. For anything older, use the transaction hash, or add your own endpoint under Network.</p>
+          <details><summary>Read with someone's viewing key</summary><form id="viewForm" class="form"><label class="fld">Viewing key<input class="in" id="viewIn" placeholder="0x…" autocomplete="off" spellcheck="false"></label><div><button class="btn line sm">Use this key</button></div></form></details>
+          <div id="mFind" role="status"></div><ul class="found" id="found"></ul></div></section>
+      </div>
+
+      <aside class="side">
+        <div class="box"><header>Wallet <span id="wState">Not connected</span></header><div class="in2"><dl class="kv" id="wInfo" hidden><div><dt>Address</dt><dd id="wAddr"></dd></div><div><dt>Balance</dt><dd id="wBal"></dd></div></dl><div id="wPick" class="form"></div><div id="mWallet" role="status"></div></div></div>
+        <div class="box"><header>Network <span id="nState">Checking…</span></header><div class="in2"><dl class="kv"><div><dt>Chain</dt><dd>4663</dd></div><div><dt>Block</dt><dd id="nBlock">…</dd></div></dl><details><summary>Use your own endpoint</summary><form id="rpcForm" class="form"><label class="fld">RPC URL<input class="in" id="rpcUrl" type="url" placeholder="https://…" spellcheck="false"></label><p class="hint">Saved in this browser only. Your endpoint sees which addresses you look up.</p><button class="btn line sm">Save endpoint</button><div id="mRpc" role="status"></div></form></details></div></div>
+        <div class="box"><header>Good to know</header><div class="in2"><p>Your keys stay in this tab and are gone when you close it. Sign again to get them back.</p><p>If you withdraw to your main wallet, everyone can see the two are connected. <a class="u" href="/docs/limits">Read the limits</a>.</p></div></div>
+      </aside>
+    </div>
+  </main>
+  <!-- @foot -->
+  <script type="module" src="/src/js/app.js"></script>
+</body>
+</html>

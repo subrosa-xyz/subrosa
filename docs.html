@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @head -->
+  <link rel="stylesheet" href="/src/css/pages.css">
+  <title>Docs | Subrosa</title>
+  <meta name="description" content="Subrosa documentation: overview, app guide, contracts, threat model and limits.">
+</head>
+<body>
+  <!-- @nav -->
+  <main id="main" class="wrap">
+    <div class="reader"><nav class="toc" aria-label="Documents"><p class="lab">Documents</p><ul><li><a href="/docs">Overview</a></li><li><a href="/docs/guide">App guide</a></li><li><a href="/docs/contracts">Contracts and network</a></li><li><a href="/docs/threats">Threat model</a></li><li><a href="/docs/limits">Limits</a></li></ul></nav><div>
+    <article class="doc" id="overview"><p class="lab">Document 1 of 5</p><h1>Overview</h1><p>Subrosa sends ETH on Robinhood Chain without showing who received it. Each payment goes to a new address that only the recipient can open.</p><p>The name comes from <em>sub rosa</em>, Latin for "under the rose". People used it for things said in confidence.</p>
+<h2>Why we made it</h2><p>Giving someone your wallet address is a bit like handing them your bank statement. A client can see your other clients, your savings and what you spend. A quiet address doesn't show any of that, so you can give it to anyone.</p>
+<h2>What it doesn't do</h2><ul><li>It doesn't mix or pool funds. Your money is never combined with anyone else's.</li><li>It doesn't have a token.</li><li>It doesn't make you fully anonymous. The sender, the amount and the time are public.</li></ul><p>Subrosa is a web page that talks to the chain directly. There are no accounts, and we don't run a backend or a contract.</p></article>
+    <article class="doc" id="guide" hidden><p class="lab">Document 2 of 5</p><h1>App guide</h1><h2>Before you start</h2><p>You need a normal wallet, such as a browser extension, and a little ETH on Robinhood Chain for gas. The app can add the network for you. You can't receive with a smart contract wallet, because its signatures can change.</p>
+<h2>Receive</h2><ol><li>Connect your wallet and choose <b>Make my keys</b>.</li><li>Sign the same message twice. The app checks that both signatures match.</li><li>Copy the address that starts with <code>st:</code> and share it.</li></ol><p>You can also link it to your wallet address in the public registry. That costs gas, but then people can pay you using your normal address.</p>
+<h2>Send</h2><ol><li>Paste the recipient's quiet address, or a wallet address they have linked.</li><li>Enter the amount and choose <b>Review payment</b>. If it's your first time paying someone, send a small amount first. The app tests the payment against the live network first.</li><li>Confirm it in your wallet, then give the recipient the link the app shows you.</li></ol>
+<h2>Find</h2><p>Open the sender's link, or paste the transaction hash. If you don't have either, choose <b>Find my payments</b>. It goes through about the last 12 hours and takes up to a minute. To search further back, add your own endpoint under <b>Network</b>.</p>
+<h2>Withdraw</h2><p>Enter a destination and check the amount. Your browser signs the transaction and the fee comes out of the balance, so you don't need to add ETH to the one-time address first. You can only withdraw the full balance.</p>
+<h2>If something goes wrong</h2><ul><li><b>Lost the tab?</b> Connect the same wallet and sign again. You'll get the same keys.</li><li><b>Payment not found?</b> Check that you are using the wallet whose quiet address you shared.</li><li><b>Lost the wallet?</b> Then you lose the payments too, so back up your wallet's recovery phrase.</li></ul></article>
+    <article class="doc" id="contracts" hidden><p class="lab">Document 3 of 5</p><h1>Contracts and network</h1><h2>Network</h2><div class="tw"><table><tbody><tr><td>Network</td><td class="m">Robinhood Chain mainnet</td></tr><tr><td>Chain ID</td><td class="m">4663 (0x1237)</td></tr><tr><td>Gas token</td><td class="m">ETH</td></tr><tr><td>Public endpoints</td><td class="m">robinhood-rpc.publicnode.com<br>robinhood.drpc.org<br>robinhood.daybreak-rpc.network<br>rpc.mainnet.chain.robinhood.com</td></tr><tr><td>Explorer</td><td class="m">robinhoodchain.blockscout.com</td></tr></tbody></table></div><h2>Contracts</h2><div class="tw"><table><tbody><tr><td>ERC5564Announcer</td><td class="m">0x55649E01B5Df198D18D95b5cc5051630cfD45564</td></tr><tr><td>ERC6538Registry</td><td class="m">0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538</td></tr><tr><td>Multicall3</td><td class="m">0xcA11bde05977b3631167028862bE2a173976CA11</td></tr></tbody></table></div><p>We didn't deploy these and can't change them.</p><h2>The payment call</h2><pre>Multicall3.aggregate3Value{value: amount}([
+  { target: oneTimeAddress, value: amount, callData: "" },
+  { target: announcer, value: 0,
+    callData: announce(1, oneTimeAddress, ephemeralPubKey, metadata) }
+])</pre><p style="margin-top:16px">If one call fails, both do. The <code>caller</code> in the announcement is Multicall3, not the sender, but the sender is still visible on the transaction.</p>
+<h2>Metadata</h2><p>57 bytes, as ERC-5564 recommends for the native token: the view tag (1), <code>0xeeeeeeee</code> (4), the address <code>0xEeee…EEeE</code> (20) and the amount (32).</p>
+<h2>Keys from a signature</h2><pre>spend = keccak256("subrosa/v1/spend" ‖ r ‖ s) mod (n − 1) + 1
+view  = keccak256("subrosa/v1/view"  ‖ r ‖ s) mod (n − 1) + 1</pre></article>
+    <article class="doc" id="threats" hidden><p class="lab">Document 4 of 5</p><h1>Threat model</h1><h2>Someone reading the chain</h2><p>They can see who sent the payment, how much, when, and to which one-time address. The chain alone doesn't tell them whose address that is, but they can guess from the amount, the timing and where the money goes next.</p>
+<h2>The sender</h2><p>The sender knows they paid you, and which address they used. They can watch that address and see when you withdraw and where the money goes.</p>
+<h2>The network endpoint</h2><p>It sees your IP address and which addresses you ask about. If you check several one-time addresses in one go, it can guess they're all yours.</p>
+<h2>A copy of this site</h2><p>Check that the address bar says usesubrosa.xyz before you sign the key message, and never sign it anywhere else. A fake page that gets that signature has your keys.</p>
+<h2>Someone with your viewing key</h2><p>They can see every payment to your quiet address, old and new. They can't spend.</p>
+<h2>Someone with your computer</h2><p>Your keys are in the open tab's memory, so malware or a bad browser extension could read them. A hardware wallet protects the wallet itself, but it doesn't protect keys made from its signature.</p></article>
+    <article class="doc" id="limits" hidden><p class="lab">Document 5 of 5</p><h1>Limits</h1><ul><li><b>ETH for now.</b> Tokens are planned. An address holding only a token has no ETH to pay gas, so we're solving that first.</li><li><b>12-hour search.</b> The free endpoints search about 12 hours back. Keep the link the sender gives you, or add your own endpoint.</li><li><b>Full withdrawals only.</b> Each one-time address is emptied in one go.</li><li><b>Privacy grows with use.</b> The more people make stealth payments on this chain, the harder each one is to trace. With only a few, it's easier.</li><li><b>Ethereum's cryptography.</b> It uses the same elliptic curve as every Ethereum wallet, and like them it isn't quantum resistant.</li><li><b>The app is a web page.</b> You run the version this site serves. The code is <a href="https://github.com/subrosa-xyz/subrosa" rel="noopener">public on GitHub</a>, so you can read it or run your own copy.</li></ul><p>You're responsible for the laws and taxes that apply to you. If you need to show your records, you can use the viewing key.</p></article>
+    </div></div>
+  </main>
+  <!-- @foot -->
+  <script type="module" src="/src/js/page.js"></script>
+</body>
+</html>

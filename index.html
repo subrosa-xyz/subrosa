@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @head -->
+  <title>Subrosa | Quiet payments on Robinhood Chain</title>
+  <meta name="description" content="Send ETH on Robinhood Chain to a one-time address, so the chain doesn't show who you paid.">
+  <meta property="og:title" content="Subrosa: pay someone without telling everyone"><meta property="og:description" content="Stealth address payments in ETH on Robinhood Chain mainnet."><meta property="og:type" content="website">
+</head>
+<body class="home">
+  <!-- @nav -->
+  <div class="bar" id="bar" aria-hidden="true"></div>
+  <div id="stage" aria-hidden="true"><canvas id="gl"></canvas><div class="scrim"></div><div class="vig"></div><div id="tag"><span>The payment</span></div><div class="flash"></div></div>
+
+  <nav class="scenes" id="scenes" aria-label="Scenes"><ol></ol></nav>
+
+  <div class="key" id="key">
+    <button class="key-b" id="keyB" aria-pressed="false" aria-label="Hold to see what the network sees"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.500" cy="11" r="3.500"/><path d="M10 11h9.500M16.500 11v3M19.500 11v2"/></svg></button>
+    <button class="chip ask" id="audit" hidden>Auditor's view</button>
+    <p>Hold to see what the network sees <kbd>N</kbd></p>
+  </div>
+  <div class="pc" id="pc" hidden><button class="chip" id="pcB">Stop the film</button></div>
+
+  <aside class="panel" id="panel" aria-label="Auditor's view">
+    <h3>What your accountant sees</h3>
+    <dl><div><dt>Time</dt><dd data-f="time">—</dd></div><div><dt>Amount</dt><dd data-f="amount">—</dd></div><div><dt>One-time address</dt><dd data-f="addr">—</dd></div><div><dt>View tag</dt><dd data-f="tag">—</dd></div></dl>
+    <h3>What stays hidden</h3>
+    <dl><div><dt>Your spending key</dt><dd><span data-cipher="12"></span></dd></div><div><dt>Your other wallets</dt><dd><span data-cipher="10"></span></dd></div></dl>
+    <p class="fine" style="margin-top:12px">A viewing key shows every payment made to your quiet address. This example only has one.</p>
+  </aside>
+
+  <main id="main">
+    <div class="film" id="film">
+      <section class="cap hero" data-in="-1" data-out=".55">
+        <p class="lab">Quiet payments on Robinhood Chain</p>
+        <h1><span class="ln"><span>Pay someone</span></span> <span class="ln"><span>without telling</span></span> <span class="ln"><span>everyone.</span></span></h1>
+        <p class="lede">Subrosa sends ETH to a new address made for that one payment. People can see the payment on chain, but they can't see whose address it is.</p>
+        <div class="btns"><a class="btn pri" href="/app">Open the app <svg class="ic ne" aria-hidden="true"><use href="#ne"/></svg></a><a class="btn line" href="/docs">Read the docs <svg class="ic ne" aria-hidden="true"><use href="#ne"/></svg></a></div>
+        <ul class="facts"><li>Running on mainnet</li><li>Robinhood Chain, block <b data-height>…</b></li></ul>
+        <p class="cue"><span>Scroll to see how it works.</span><button class="chip" id="play"><svg class="ic" aria-hidden="true"><use href="#tri"/></svg>Play the film</button></p>
+      </section>
+      <section class="cap" data-in=".82" data-out="1.5"><p class="lab">The problem</p><h2>Anyone with your address can see your whole history.</h2><p class="lede">Give your wallet address to a client and they can look up every payment you've received, what you're holding, and whatever you do next.</p><p class="quote">That's a lot to hand over just to get paid.</p></section>
+      <section class="cap" data-in="2.1" data-out="2.86"><p class="lab">Cryptography</p><h2>It runs on contracts that were already there.</h2><p class="lede">We didn't deploy a contract, and we never hold your money. Subrosa uses public Ethereum standards that already work on Robinhood Chain.</p><ul class="stack"><li><b>ERC-5564</b>One-time addresses</li><li><b>ERC-6538</b>The key registry</li><li><b>secp256k1</b>The curve wallets use</li><li><b>View tags</b>Faster searching</li><li><b>Multicall3</b>Pay and announce at once</li><li><b>Chain 4663</b>Gas in ETH</li></ul><p class="fine">It uses the same cryptography as every Ethereum wallet.</p></section>
+      <section class="cap" data-in="3.08" data-out="3.9"><p class="lab">The payment</p><h2>Every payment gets its own address.</h2><p class="lede">The sender's browser works it out from your public keys. You don't need to be online, and the address is never reused.</p>
+        <form class="maker" id="maker"><div class="row"><label class="fld">Amount, ETH<input class="in" id="amt" inputmode="decimal" autocomplete="off" value="0.25" maxlength="10"></label><button class="btn pri sm" style="height:46px">Make the address</button></div><div class="out" id="made" hidden><div>One-time address<b data-f="addr"></b></div><div>Ephemeral key<b data-f="eph"></b></div></div></form>
+        <p class="fine" id="madeNote">Try it. This runs on your device and doesn't send anything.</p></section>
+      <section class="cap" data-in="4.2" data-out="4.86"><p class="lab">The announcement</p><h2>How the recipient finds out.</h2><p class="lede">Each payment comes with a small public note: a throwaway key and a one-byte tag. It's only useful to the person being paid.</p></section>
+      <section class="cap" data-in="5.06" data-out="5.86"><p class="lab">The search</p><h2>Your viewing key picks it out.</h2><p class="lede">It checks the notes one by one. The tag lets it skip about 255 out of 256 straight away, so this goes quickly.</p><p class="fine">This happens in your browser. Your keys aren't uploaded anywhere.</p></section>
+      <section class="cap" data-in="6.04" data-out="6.48"><p class="lab">The crowd</p><h2>It doesn't say whose it is.</h2><p class="lede">Nothing on the address says who owns it. The more people pay this way, the harder it gets to guess.</p></section>
+      <section class="cap" data-in="6.56" data-out="6.98"><p class="lab">The withdrawal</p><h2>You choose where it goes.</h2><p class="lede">You can send the money anywhere from the one-time address. To keep it private, pick a wallet people don't know is yours, because the withdrawal is public.</p></section>
+      <section class="cap" data-in="7.14" data-out="7.86"><p class="lab">Disclosure</p><h2>You can still show your accountant.</h2><p class="lede">Give them your viewing key and they'll see every payment you received. They can't spend any of it.</p><p class="fine">Hold the key button, or open the auditor's view.</p></section>
+      <section class="cap" data-in="8" data-out="8.4"><p class="lab">Robinhood Chain</p><p class="count" data-height>…</p><p class="fine">blocks so far. A new one comes in about every <span data-pace>0.1</span> seconds</p><p class="lede">You pay gas in ETH. We don't charge a fee, and there's no token.</p></section>
+    </div>
+
+    <section class="fl" id="network"><div class="wrap"><div class="col">
+      <p class="lab">Explorer</p><h2>Live from Robinhood Chain.</h2><p class="lede">Your browser reads these numbers from public mainnet endpoints.</p>
+      <dl class="stats"><div><dt>Block height</dt><dd data-height>…</dd></div><div><dt>Block time</dt><dd><span data-pace>…</span><small>s</small></dd></div><div><dt>Base fee</dt><dd><span data-fee>…</span><small>gwei</small></dd></div></dl>
+      <ol class="blocks" id="blocks"></ol>
+      <div class="btns"><a class="btn pri" href="/explorer">Open the explorer</a><span class="st" data-status>Connecting…</span></div>
+    </div></div></section>
+
+    <section class="seen" id="seen">
+      <div><div class="pin wrap">
+        <p class="lab">The record</p><h2>Here's what the<br> network recorded.</h2>
+        <div class="rec"><table><thead><tr><th colspan="4">Public</th><th colspan="2" class="hid f">Not on chain</th></tr><tr><th>Time UTC</th><th>Sender</th><th>Amount</th><th>Paid to</th><th class="hid f">Recipient</th><th class="hid">Their other payments</th></tr></thead>
+          <tbody><tr><td data-l="Time UTC" data-f="time">—</td><td data-l="Sender">0x71C4…e2A9</td><td data-l="Amount" data-f="amount">—</td><td data-l="Paid to" data-f="short">—</td><td class="hid f" data-l="Recipient"><span id="rWho"><span data-cipher="15"></span></span></td><td class="hid" data-l="Their other payments"><span id="rMore"><span data-cipher="18"></span></span></td></tr></tbody></table></div>
+        <button class="sw" id="plain" role="switch" aria-checked="false"><i></i>Show it as a normal transfer</button>
+        <p class="fine">This is an example with a made-up sender, and no transaction was sent. On a real payment the sender, amount and time are public. The recipient isn't.</p>
+      </div></div>
+      <div><div class="pin wrap">
+        <p class="lab">Your payment</p><div class="card"><canvas id="card" width="1600" height="900" role="img" aria-label="A still from the film, with the time of your payment"></canvas></div>
+        <div class="btns"><button class="btn line" id="save">Save image</button><button class="btn pri" id="again">Try another payment</button></div>
+      </div></div>
+    </section>
+
+    <section class="led" id="privacy"><div class="wrap">
+      <p class="lab">Why privacy</p><h2>What a block shows.</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Latest blocks"><table><thead><tr><th colspan="5">Public</th><th colspan="2" class="hid f">Not shown for a Subrosa payment</th></tr><tr><th>Block</th><th>Time UTC</th><th>Transactions</th><th>Gas used</th><th>Size</th><th class="hid f">Recipient</th><th class="hid">Link to their wallet</th></tr></thead><tbody id="ledger"></tbody></table></div>
+      <p class="fine">These are real blocks. Most of the transactions in them are normal ones that show everything. <a href="/privacy">See what Subrosa hides and what it doesn't</a>.</p>
+    </div></section>
+
+    <section class="fl" id="run"><div class="wrap"><div class="col">
+      <p class="lab">The app</p><h2>Make your first payment.</h2><p class="lede">Connect a wallet, sign a message to make your keys, and share the address you get. Payments use real ETH, and the app tests each one before you confirm it.</p>
+      <div class="btns" style="margin-top:32px"><a class="btn pri" href="/app">Open the app</a><a class="more" href="/docs/guide">Full guide <svg class="ic e" aria-hidden="true"><use href="#e"/></svg></a></div>
+    </div></div></section>
+
+    <section class="fl" id="research"><div class="wrap"><div class="col">
+      <p class="lab">Research</p><h2>What we've tested.</h2><p class="lede">Our address math agrees with the ScopeLift reference library, and the contracts are the same public ones used on Ethereum.</p>
+      <p style="margin-top:22px"><a class="more" href="/research">See the results <svg class="ic e" aria-hidden="true"><use href="#e"/></svg></a></p>
+      <ol class="road"><li class="now">ETH<small>works now</small></li><li>Tokens<small>planned</small></li></ol>
+    </div></div></section>
+  </main>
+  <!-- @foot -->
+  <script type="module" src="/src/js/home.js"></script>
+</body>
+</html>
