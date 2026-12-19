@@ -1,5 +1,7 @@
 ![Subrosa: pay someone without telling everyone](brand/x-banner.png)
 
+[![subrosa on HEY Research Lab](https://heyresearch.xyz/api/badge/subrosa-xyz-subrosa)](https://heyresearch.xyz/project/subrosa-xyz-subrosa?utm_source=badge&utm_medium=readme)
+
 # Subrosa
 
 Send ETH on Robinhood Chain to a one-time address, so the chain doesn't show who you paid.
