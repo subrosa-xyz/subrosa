@@ -1,0 +1,10 @@
+# Payment links name a transaction, so search engines should leave them alone.
+User-agent: *
+Disallow: /app/find/
+
+# These two only fetch a link to show its preview.
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+Allow: /
+
+Sitemap: https://usesubrosa.xyz/sitemap.xml

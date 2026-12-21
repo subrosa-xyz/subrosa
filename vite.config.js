@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const pages = ['index', 'protocol', 'privacy', 'research', 'app', 'docs', 'explorer']
+const pages = ['index', 'protocol', 'privacy', 'research', 'app', 'docs', 'explorer', '404']
 const part = (n) => readFileSync(resolve('src/partials', n + '.html'), 'utf8')
 
 // Link preview tags for X, WhatsApp and the rest, made from the page's own title and description. A page can set its own og:title.

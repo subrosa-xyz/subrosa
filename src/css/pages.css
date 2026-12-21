@@ -8,7 +8,7 @@ body:not(.home){position:relative;isolation:isolate}
 .top{position:relative;min-height:min(680px,82vh);display:flex;flex-direction:column;justify-content:center;padding:calc(var(--hdr) + 48px) 0 56px}
 .top h1{margin:26px 0 24px;font-size:clamp(44px,6vw,98px);max-width:11em}
 .top .fig{position:absolute;right:0;top:50%;transform:translateY(-46%);width:min(34vw,430px);aspect-ratio:1;color:var(--acc)}
-.top.sm{min-height:0;padding-bottom:36px}.top.sm h1{font-size:clamp(40px,4.8vw,76px)}
+.top .btns{margin-top:34px}.top.sm{min-height:0;padding-bottom:36px}.top.sm h1{font-size:clamp(40px,4.8vw,76px)}
 .top>*{animation:in2 .8s var(--out) both}.top>:nth-child(2){animation-delay:.06s}.top>:nth-child(3){animation-delay:.12s}.top>:nth-child(4){animation-delay:.18s}
 @keyframes in2{from{opacity:0;translate:0 16px}}
 .fig .orb{transform-origin:50% 50%;animation:orb 60s linear infinite}.fig .orb.b{animation-duration:90s;animation-direction:reverse}
