@@ -21,7 +21,7 @@ export async function ask(url, method, params = [], ms = 12000) {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }), signal: AbortSignal.timeout(ms)
   })
-  const j = await r.json()
+  const j = await r.json().catch(() => { throw new Error(`Endpoint did not answer (${r.status})`) })
   if (j.error) throw Object.assign(new Error(j.error.message || 'RPC error'), { code: j.error.code, data: j.error.data })
   return j.result
 }
@@ -41,6 +41,12 @@ export async function rpc(method, params = []) {
     }
   }
   throw last
+}
+/** A receipt from any endpoint that has it: public ones differ in how far back they keep them. */
+export async function receipt(hash, everywhere = true) {
+  let r = await rpc('eth_getTransactionReceipt', [hash])
+  if (!r && everywhere && !customRpc()) for (const u of CHAIN.rpcs) { r = await ask(u, 'eth_getTransactionReceipt', [hash]).catch(() => null); if (r) break }
+  return r
 }
 export const toHex = (n) => '0x' + BigInt(n).toString(16)
 export const num = (h) => Number(BigInt(h))

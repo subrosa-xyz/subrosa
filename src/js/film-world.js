@@ -1,15 +1,17 @@
 // The film's world: where every formation stands, its points and its hairlines, the camera and the timeline.
 import * as THREE from 'three'
+import { rose as petals, petal, seen, TH0 } from './rose.js'
 
 export const TAU = Math.PI * 2
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const bump = (a, b, c, d, x) => ss(a, b, x) * (1 - ss(c, d, x))
 let seed = 7 // the same picture on every visit
+export const reseed = (n) => { seed = n }
 export const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 const G = () => (R() + R() + R() - 1.5) / 1.5
 
-const CZ = -8 // centre of the lattice and the bell
+const CZ = -8 // centre of the curve, the wall and the bell
 export const FLOOR = -1
 const DOOR = -26
 const NET = new THREE.Vector3(0, 0, -34)
@@ -23,19 +25,27 @@ const bell = (a, v) => {
 }
 const LEAF = bell(LEAF_A, 1)
 
-/* a rose as one surface: x runs from heart to rim, th winds outwards petal by petal */
-function rose(x, th) {
-  const phi = (Math.PI / 2) * Math.exp(-th / (8 * Math.PI))
-  const m = (((3.6 * th) % TAU) + TAU) % TAU
-  const X = 1 - 0.5 * (1.25 * (1 - m / Math.PI) ** 2 - 0.25) ** 2
-  const y = 1.95653 * x * x * (1.27689 * x - 1) ** 2 * Math.sin(phi)
-  const r = X * (x * Math.sin(phi) + y * Math.cos(phi))
-  return new THREE.Vector3(r * Math.sin(th), r * Math.cos(th), X * (x * Math.cos(phi) - y * Math.sin(phi)) - 0.42).multiplyScalar(2.15).applyQuaternion(TILT)
-}
+const V = (p) => new THREE.Vector3(...p).applyQuaternion(TILT)
+const rose = (x, th) => V(petals(x, th))
 
-/* three oblique basis vectors */
-const B1 = [0.92, 0.1, 0.16], B2 = [-0.2, 0.9, 0.12], B3 = [0.14, -0.16, 0.95]
-const site = (i, j, k) => [B1[0] * i + B2[0] * j + B3[0] * k, B1[1] * i + B2[1] * j + B3[1] * k, CZ + B1[2] * i + B2[2] * j + B3[2] * k]
+/* secp256k1 as it really is, y^2 = x^3 + 7, drawn out into a sheet that leans a little as it goes back */
+const curve = (y, z) => { const x = Math.cbrt(y * y - 7); return [(x - 0.9) * 0.82 + z * 0.12, y * 0.46, CZ + z] }
+/* Adding a point to itself, then to the result, and so on: a line through two points meets the curve once more, and the
+   mirror image of that is their sum. SUMS holds what the drawing needs, in curve units. */
+const G0 = -4.84, SUMS = (() => {
+  const X = (y) => Math.cbrt(y * y - 7), out = []
+  for (let n = 0, y = G0; n < 3; n++) {
+    const x1 = X(G0), x2 = X(y), m = n ? (y - G0) / (x2 - x1) : (3 * x1 * x1) / (2 * G0), meet = G0 + m * (m * m - 2 * x1 - x2)
+    out.push([y, meet, -meet]); y = -meet
+  }
+  return out
+})()
+const HIT = curve(SUMS.at(-1)[2], 1.5) // the last sum: the point that becomes the address
+
+/* every one-time address there could be: a wall of identical cells around the viewer */
+const COLS = 58, ROWS = 26, STEP = 0.3, BOW = 8.5
+const spot = (i, j, r = BOW) => { const a = (i * STEP) / BOW; return [Math.sin(a) * r, j * STEP, CZ + 5.6 - Math.cos(a) * r] }
+const CELL = spot(0, 0)
 
 const PEERS = Array.from({ length: 26 }, (_, i) => {
   const y = 1 - (2 * (i + 0.5)) / 26, r = Math.sqrt(1 - y * y), a = i * 2.39996
@@ -48,12 +58,11 @@ const ball = (r) => { const a = R() * TAU, b = Math.acos(2 * R() - 1); return [r
 export const FORMS = {
   rose(i, n) {
     const u = i / n
-    if (u < 0.8) {
-      const edge = R() < 0.34
-      const v = rose(edge ? 0.985 + R() * 0.015 : Math.sqrt(R()), -TAU + R() * 17 * Math.PI)
-      return [v.x + G() * 0.012, v.y + G() * 0.012, v.z + G() * 0.012, edge ? 0.55 + R() * 0.45 : 0.1 + R() * 0.3]
+    if (u < 0.86) {
+      const q = petal(R), v = V(q)
+      return [v.x + G() * 0.01, v.y + G() * 0.01, v.z + G() * 0.01, q[3]]
     }
-    if (u < 0.9) { // the ring the rose sits in
+    if (u < 0.91) { // the ring the rose sits in
       const a = R() * TAU, r = 2.15 + (R() < 0.5 ? 0.15 : 0) + G() * 0.02
       const v = new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, -0.5 + G() * 0.03).applyQuaternion(TILT)
       return [v.x, v.y, v.z, 0.25 + R() * 0.6]
@@ -61,10 +70,18 @@ export const FORMS = {
     const p = ball(2.6 + R() ** 2 * 5)
     return [p[0], p[1] * 0.8, p[2], R() * 0.35]
   },
-  lattice() {
-    const hot = R() < 0.12, f = hot ? 0.012 : 0.1 * R()
-    const s = site(Math.round((R() - 0.5) * 19), Math.round((R() - 0.5) * 13), Math.round((R() - 0.5) * 15))
-    return [s[0] + G() * f, s[1] + G() * f, s[2] + G() * f, hot ? 0.7 + R() * 0.25 : 0.2 + R() * 0.45]
+  curve() {
+    if (R() < 0.08) { const p = ball(3 + R() * 5); return [p[0], p[1], CZ + p[2], R() * 0.3] }
+    const k = Math.floor(R() * 25), rim = k === 0 || k === 24, y = 7.6 * Math.sign(R() - 0.5) * R() ** 0.8
+    const p = curve(y, 2.6 - k * 0.26 + G() * 0.01)
+    return [p[0] + G() * 0.015, p[1] + G() * 0.015, p[2], (rim ? 0.75 : 0.12 + R() * 0.4) * (1 - (Math.abs(y) / 7.6) ** 3 * 0.8)]
+  },
+  field(i, n) {
+    if (i / n > 0.94) return [(R() - 0.5) * 14, (R() - 0.5) * 8, CZ + R() * 5, R() * 0.3]
+    const k = i % (COLS * ROWS), a = (k % COLS) - COLS / 2, b = Math.floor(k / COLS) - ROWS / 2, q = R() * 4, f = q % 1, e = Math.floor(q)
+    const c = spot(a, b), r = 0.085, d = [[1 - f, f], [-f, 1 - f], [f - 1, -f], [f, f - 1]][e]
+    const near = Math.exp(-Math.hypot(a, b) * 0.34)
+    return [c[0] + d[0] * r, c[1] + d[1] * r, c[2], a || b ? (0.05 + ((k * 7919) % 97) / 700 + near * 0.3) : 1]
   },
   bell(i, n) {
     if (i / n < 0.82) {
@@ -88,34 +105,34 @@ export const FORMS = {
     const p = ball(u < 0.8 ? 3.4 : 3.6 + R() * 5)
     return [NET.x + p[0], NET.y + p[1], NET.z + p[2], R() * 0.28]
   },
-  flat(i) { // what is left when all structure is gone
-    const row = i % 34, w = Math.floor(R() * 70)
-    return [(w / 70 - 0.5) * 24 + R() * 0.2 + (row % 2) * 0.17, (row / 33 - 0.5) * 12, NET.z + 1, R() < 0.3 ? 0 : 0.12 + R() * 0.3]
+  flat(i) { // a ledger with nobody's name in it: lines of entries under and over the reader
+    const row = i % 64, side = i % 2 ? 1 : -1, w = Math.floor(R() * 150)
+    return [(w / 150 - 0.5) * 44 + R() * 0.12, side * (2.5 + G() * 0.012), NET.z + 7.5 - row * 0.62, (row * 31 + w * 17) % 9 < 3 ? 0 : 0.16 + R() * 0.5]
   }
 }
 
 /* [from, to, start, end, swirl], in scene units */
 export const MORPHS = [
-  ['rose', 'lattice', 1.5, 2.15, 1.2], ['lattice', 'bell', 3.9, 4.5, 0.7], ['bell', 'hall', 7.82, 8.22, 0.5],
-  ['hall', 'net', 8.9, 9.22, 1.4], ['net', 'flat', 9.58, 9.94, 0.4], ['flat', 'hall', 11.3, 11.5, 0], ['hall', 'lattice', 12.62, 13.05, 0.8]
+  ['rose', 'curve', 1.5, 2.15, 1.2], ['curve', 'field', 2.84, 3.2, 0.5], ['field', 'bell', 3.9, 4.45, 0.7], ['bell', 'hall', 7.82, 8.22, 0.5],
+  ['hall', 'net', 8.9, 9.22, 1.4], ['net', 'flat', 9.58, 9.94, 0.4], ['flat', 'rose', 11.3, 11.45, 0], ['rose', 'curve', 12.6, 13.05, 0.8]
 ]
 
 /* camera: [p, x, y, z, target x, y, z, roll] */
 export const CAM = [
-  [0, 1.3, 1, 8.3, 0, 0, 0, 0.05], [0.6, 0.6, 1.7, 7.4, 0, 0, 0, 0], [1.2, -0.1, 2.6, 5.4, 0, 0, 0, 0],
-  [1.55, 0, 1.5, 2.8, 0, 0, -0.6, -0.05], [1.85, 0, 0.35, 0.6, 0, 0, -5, -0.25],
-  [2.2, 0.5, 0.5, -1.6, 0.2, 0, CZ, 0], [2.85, -1.1, 0.9, -2.6, 0, 0, CZ, 0.05], [3.2, -0.3, 0.45, -4, 0, 0.1, CZ, 0], [3.85, 0.4, 0.2, -4.5, 0, 0, CZ, 0],
-  [4.3, 0.9, 0.1, -2.7, 0.5, 0.1, CZ, 0], [4.8, 0.75, -0.55, -2.5, 0.6, 0.3, CZ, 0], [5.2, 1.2, 2.2, 0.4, 0, 0, CZ, 0], [5.85, -1.4, 1.9, 0.5, 0, 0.1, CZ, 0],
+  [0, 1.1, 1.7, 7.7, 0, 0, 0, 0.04], [0.6, 0.6, 2.1, 7.1, 0, 0, 0, 0], [1.2, -0.1, 3, 5.9, 0, 0, 0, 0],
+  [1.55, 0, 1.5, 2.8, 0, 0, -0.6, -0.05], [1.85, 0, 0.35, 0.6, 0, 0, -5, -0.2],
+  [2.2, -3.6, 1.5, 0.9, -0.75, 0, CZ, 0], [2.82, -2.5, 0.9, 0.3, -0.8, 0, CZ, 0.03], [3.2, 0.5, 0.55, -4.6, 0.15, 0.1, -11, 0], [3.86, 0.1, 0.3, -5.6, 0.05, 0.05, -11, 0],
+  [4.3, 0.8, 0.7, 0.4, 0.3, 0, CZ, 0], [4.8, 1.1, 0.9, 0.9, 0.2, 0, CZ, 0], [5.2, 1.2, 1.7, 0.9, 0, 0, CZ, 0], [5.85, -1.4, 1.7, 0.7, 0, 0.1, CZ, 0],
   [6.2, -0.7, -0.5, 0.2, 0, 0.15, CZ, 0], [6.9, 0.5, -0.45, -0.2, 0.1, 0.2, CZ, 0], [7.3, 0.9, -0.5, -0.8, 0.2, 0.25, CZ, 0], [7.8, 0.4, -0.45, -1.4, 0, 0, -14, 0],
   [8.15, 0.1, 0, -0.8, 0, 0.1, -20, 0], [8.8, 0, 0.1, -14, 0, 0.15, DOOR, 0], [9, 0, 0.1, -24.8, 0, 0.1, -34, 0],
   [9.22, 0, 0.3, -25.2, -2, 0, -34, 0.06], [9.58, 1, 0.6, -25.2, -1.7, 0, -34, 0], [9.95, 0, 0, -24.5, 0, 0, -34, 0], [11.28, 0, 0, -24.5, 0, 0, -34, 0],
-  [11.5, 0.1, 0.25, -0.6, 0, 0.1, -20, 0], [12.5, 0, 0.15, -6, 0, 0.1, -20, 0], [12.9, 1, 0.8, -0.9, 0, 0, CZ, 0], [14, -0.9, 0.4, -0.9, 0, 0, CZ, 0]
+  [11.45, 0.3, 3.1, 6.2, -0.45, 0, 0, 0], [12.5, -0.7, 2.2, 7.1, -0.5, 0, 0, 0], [12.95, -3.6, 1.3, 0.9, -0.75, 0, CZ, 0], [14, -2, 0.7, 0.5, -0.8, 0, CZ, 0]
 ]
 /* the payment: one light that travels through every scene */
-const SITE = [0.02, 0.05, -5.8]
+const HEART = [0, 0.42, 0.62]
 export const LIGHT = [
-  [0, 0, 0.42, 0.62], [1.5, 0, 0.42, 0.62], [2.1, ...SITE], [3.85, ...SITE], [4.35, ...LEAF], [7.75, ...LEAF],
-  [8.15, 0.15, -0.35, -9], [8.8, 0.1, -0.3, -20], [9, 0, 0, -30], [9.25, ...PEER], [12.6, ...PEER], [12.7, ...SITE], [14, ...SITE]
+  [0, ...HEART], [1.5, ...HEART], [2.1, ...HIT], [2.84, ...HIT], [3.18, ...CELL], [3.88, ...CELL], [4.35, ...LEAF], [7.75, ...LEAF],
+  [8.15, 0.15, -0.35, -9], [8.8, 0.1, -0.3, -20], [9, 0, 0, -30], [9.25, ...PEER], [11.3, ...PEER], [11.4, ...HEART], [12.6, ...HEART], [13, ...HIT], [14, ...HIT]
 ]
 
 /** Monotone cubic through keyframes: smooth, never past a key. */
@@ -154,7 +171,7 @@ const circle = (r, z, q, sy = 1) => steps(140, (t) => new THREE.Vector3(Math.cos
 export const makeLines = () => ({
   rose: lines((seg, poly) => {
     const L = (17 * Math.PI) / 30
-    for (let k = 0; k < 30; k++) poly(steps(25, (t) => rose(1, -TAU + (k + t) * L).toArray()), 0.2)
+    for (let k = 0; k < 30; k++) poly(steps(25, (t) => rose(1, TH0 + (k + t) * L).toArray()), (t) => 0.02 + 0.3 * seen(petals(1, TH0 + (k + t) * L)))
     for (const r of [2.15, 2.3]) poly(circle(r, -0.5, TILT), 0.26)
   }),
   orbit: lines((seg, poly) => {
@@ -174,18 +191,27 @@ export const makeLines = () => ({
   streak: lines((seg) => {
     for (let k = 0; k < 900; k++) { const a = R() * TAU, r = 0.35 + R() * 4.5, z = 2.5 - R() * 13, x = Math.cos(a) * r, y = Math.sin(a) * r, b = R() * R(); seg([x, y, z], [x * 1.02, y * 1.02, z - 0.15 - R() * 0.8], b, b * 0.2) }
   }),
-  lattice: lines((seg) => {
-    for (let j = -4; j <= 4; j++) for (let k = -5; k <= 5; k++) { const b = 0.05 + R() * 0.13; seg(site(-8, j, k), site(8, j, k), b); if (R() < 0.35) seg(site(j, -5, k), site(j, 5, k), b * 0.7) }
-    for (let m = 0; m < 8; m++) for (const bit of [1, 2, 4]) if (!(m & bit)) { // one lit cell
-      const c = (q) => site(-2 + (q & 1), 1 + ((q >> 1) & 1), 2 + ((q >> 2) & 1)); seg(c(m), c(m | bit), 0.75)
+  curve: lines((seg, poly) => {
+    for (const k of [0, 6, 12, 18, 24]) poly(steps(150, (t) => curve((t - 0.5) * 15.2, 2.6 - k * 0.26)), (t) => (k ? 0.12 : 0.5) * (1 - Math.abs(t * 2 - 1) ** 4))
+    SUMS.forEach(([from, meet, sum], k) => {
+      const n = SUMS.length, at = (y) => curve(y, 1.5)
+      seg(at(from), at(meet), 0.5, 0.5, k / n, (k + 0.6) / n); seg(at(meet), at(sum), 0.3, 0.3, (k + 0.6) / n, (k + 1) / n)
+    })
+    seg([HIT[0], HIT[1] - 1.1, HIT[2]], [HIT[0], HIT[1] + 1.1, HIT[2]], 0, 0.3)
+  }),
+  field: lines((seg, poly) => {
+    for (let a = -COLS / 2; a < COLS / 2; a++) for (let b = -ROWS / 2; b < ROWS / 2; b++) { // the cells, drawn sharp
+      const c = spot(a, b), r = 0.085, k = 0.13 + R() * R() * 0.34 + 0.4 * Math.exp(-Math.hypot(a, b) * 0.34)
+      poly([[c[0], c[1] + r, c[2]], [c[0] + r, c[1], c[2]], [c[0], c[1] - r, c[2]], [c[0] - r, c[1], c[2]], [c[0], c[1] + r, c[2]]], a || b ? k : 1)
     }
+    for (const r of [0.17, 0.3, 0.52]) poly(steps(4, (t) => { const a = t * TAU; return [CELL[0] + Math.cos(a) * r, CELL[1] + Math.sin(a) * r, CELL[2] + 0.02] }), 0.9 - r)
   }),
   bell: lines((seg, poly) => {
     for (let k = 0; k < 132; k++) poly(steps(20, (t) => bell((k / 132) * TAU, 0.06 + 0.94 * t)), (t) => 0.04 + 0.22 * t * t, true)
     for (const v of [0.42, 1]) poly(steps(132, (t) => bell(t * TAU, v)), v === 1 ? 0.16 : 0.22)
   }),
   path: lines((seg, poly) => {
-    poly([[0, 3.4, CZ], ...steps(24, (t) => bell(LEAF_A + Math.sin(t * 41) * 0.06 * (1 - t), 0.02 + 0.98 * t))], (t) => 0.5 + 0.5 * t, true)
+    poly([[0, 3.4, CZ], ...steps(90, (t) => bell(LEAF_A + Math.sin(t * 9) * 0.07 * (1 - t), 0.02 + 0.98 * t))], (t) => 0.5 + 0.5 * t, true)
   }),
   hall: lines((seg, poly) => {
     for (const s of [-1, 1]) {

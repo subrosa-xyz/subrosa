@@ -1,7 +1,7 @@
-// The film: one cloud of points that becomes a rose, a lattice, a bell over dark water, a hall of blocks,
-// a network of peers and, at the end, plain static. One WebGL canvas, driven by a single number, p.
+// The film: one cloud of points that becomes a rose, the curve behind every wallet key, a wall of
+// addresses, a bell over dark water, a hall of blocks, a network of peers and a ledger without names. One WebGL canvas, driven by a single number, p.
 import * as THREE from 'three'
-import { FORMS, MORPHS, CAM, LIGHT, FLOOR, ROSE_AXIS, R, ss, bump, track, makeLines } from './film-world.js'
+import { FORMS, MORPHS, CAM, LIGHT, FLOOR, ROSE_AXIS, R, reseed, ss, bump, track, makeLines } from './film-world.js'
 
 THREE.ColorManagement.enabled = false // the shaders work in display colour
 const PAL = { lo: new THREE.Color(0xa32a48), mid: new THREE.Color(0xff7a68), hi: new THREE.Color(0xffe3d8), ink: 0x0a0607 }
@@ -52,14 +52,17 @@ float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i
 void main(){
   vec2 uv = gl_FragCoord.xy/uRes; float asp = uRes.x/uRes.y; vec3 c = vec3(.039,.0235,.0275);
   vec2 q = vec2((uv.x-uC.x)*asp, uv.y-uC.y);
-  c += cLo*.07*exp(-dot(q,q)*3.2)*(1.-uNet);                    // a breath of light behind the subject
+  float tn = 1.-uNet, hz = n(q*1.7+vec2(uTime*.018,-uTime*.011))*.6 + n(q*4.1-vec2(uTime*.03,uTime*.014))*.28 + n(q*9.3+uTime*.02)*.12;
+  c += cLo*tn*(.085*exp(-dot(q,q)*2.6) + .17*smoothstep(.34,.86,hz)*exp(-dot(q,q)*1.15)*(1.-uWater*.7)); // light behind the subject, and haze that catches it
   if (uWater > .001) {
     float y = uv.y - uHor, x = q.x, w;
-    if (y > 0.) { float cl = n(vec2(x*2.2+uTime*.012, y*26.)); w = exp(-y*9.)*exp(-x*x*1.1)*(.5+.8*cl) + .22*exp(-y*3.2)*exp(-x*x*.35); }
-    else { float d = -y; float rp = n(vec2(x*3./(d+.04), 1.6/(d+.012)+uTime*.5))*.7 + n(vec2(x*9./(d+.05), 4./(d+.015)-uTime*.8))*.5; w = (exp(-d*5.)*.95 + .1*exp(-d*2.))*exp(-x*x*.85)*(.4+.75*rp); }
-    float land = smoothstep(0.,.003,y)*smoothstep(.017+.006*n(vec2(x*7.,2.)), .010, y);
-    vec3 g = mix(cLo*.75, cMid, smoothstep(.15,.75,w)); g = mix(g, cHi, smoothstep(.8,1.4,w)); g = mix(g, vec3(dot(g,vec3(.33)))*.9, uNet);
-    c += g*w*uWater*.82*(1.-land*.95);
+    if (y > 0.) { float cl = n(vec2(x*1.6+uTime*.012, y*15.))*.65 + n(vec2(x*4.-uTime*.01, y*34.))*.35; w = exp(-y*15.)*exp(-x*x*2.2)*(.5+.62*cl) + .2*exp(-y*3.4)*exp(-x*x*.9)*(.6+.6*cl); }
+    else { float d = -y; float rp = n(vec2(x*3./(d+.04), 1.6/(d+.012)+uTime*.5))*.65 + n(vec2(x*11./(d+.05), 5./(d+.015)-uTime*.8))*.55;
+      float path = exp(-x*x/(.012+d*.34)); rp = mix(rp, n(vec2(x*26., d*95.-uTime*1.1))*.55 + n(vec2(x*60., d*190.+uTime*.7))*.5, smoothstep(.1,.3,d));
+      w = (exp(-d*6.)*.5*exp(-x*x*1.9) + path*(.1+.7*exp(-d*4.6)))*smoothstep(.22,1.05,rp)*1.25 + .05*exp(-d*3.)*exp(-x*x); }
+    w *= 1.-.45*exp(-abs(y)*210.);                              // the line where the sky meets the water
+    vec3 g = mix(cLo*.8, cMid, smoothstep(.2,.95,w)); g = mix(g, cHi, smoothstep(.85,1.5,w)); g = mix(g, vec3(dot(g,vec3(.33)))*.9, uNet);
+    c += g*w*uWater*.74;
   }
   c += cHi*uDoor*exp(-dot(q,q)*26.)*.16;
   c += (h(gl_FragCoord.xy+fract(uTime)*61.)-.5)/190.;            // dither, so the dark never bands
@@ -74,18 +77,25 @@ void main(){ vec2 q = gl_PointCoord*2.-1.; float r = length(q); if (r > 1.) disc
 export function createFilm(canvas, { label } = {}) {
   let gl
   try { gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }) } catch { document.documentElement.classList.add('no-gl'); return null }
-  gl.setClearColor(PAL.ink, 1); gl.autoClear = false; gl.outputColorSpace = THREE.LinearSRGBColorSpace
+  gl.setClearColor(PAL.ink, 1); gl.autoClear = false; gl.debug.checkShaderErrors = import.meta.env.DEV; // waiting for that answer stalls the first paint
+  gl.outputColorSpace = THREE.LinearSRGBColorSpace
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const small = Math.min(innerWidth, innerHeight) < 600, S = small ? 120 : 168, N = S * S
+  const small = Math.min(innerWidth, innerHeight) < 600, S = small ? 132 : 208, N = S * S
 
   /* every formation is a small float texture; a point reads two of them and travels between */
-  const tex = {}
-  for (const name of Object.keys(FORMS)) {
+  const tex = {}, names = Object.keys(FORMS)
+  const form = (name) => { // built when first needed, each from its own seed, so the order never changes the picture
+    if (tex[name]) return tex[name]
+    reseed(101 + names.indexOf(name) * 977)
     const d = new Float32Array(N * 4), order = Array.from({ length: N }, (_, i) => i)
     for (let i = N - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
     for (let i = 0; i < N; i++) d.set(FORMS[name](i, N), order[i] * 4)
-    tex[name] = new THREE.DataTexture(d, S, S, THREE.RGBAFormat, THREE.FloatType); tex[name].needsUpdate = true
+    const t = tex[name] = new THREE.DataTexture(d, S, S, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true
+    return t
   }
+  form('rose'); reseed(7)
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 60)), rest = () => { const n = names.find((k) => !tex[k]); if (n) { form(n); idle(rest) } }
+  setTimeout(() => idle(rest), 900)
   const geo = new THREE.BufferGeometry(), ref = new Float32Array(N * 2), sd = Float32Array.from({ length: N * 4 }, R)
   for (let i = 0; i < N; i++) { ref[i * 2] = ((i % S) + 0.5) / S; ref[i * 2 + 1] = (Math.floor(i / S) + 0.5) / S }
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3))
@@ -97,7 +107,7 @@ export function createFilm(canvas, { label } = {}) {
   const scene = new THREE.Scene(), mirror = new THREE.Scene(), back = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 0.05, 80)
   const add = (obj, to = scene) => { obj.frustumCulled = false; to.add(obj); return obj }
 
-  const pu = val({ tA: tex.rose, tB: tex.lattice, uMix: 0, uSwirl: 1, uSpinA: 0, uSpinB: 0, uAxis: ROSE_AXIS, uIn: 0, uDim: 1 })
+  const pu = val({ tA: tex.rose, tB: tex.rose, uMix: 0, uSwirl: 1, uSpinA: 0, uSpinB: 0, uAxis: ROSE_AXIS, uIn: 0, uDim: 1 })
   add(new THREE.Points(geo, mat(POINT_V, POINT_F, { ...pu, ...val({ uFlip: 0 }) })))
   add(new THREE.Points(geo, mat(POINT_V, POINT_F, { ...pu, ...val({ uFlip: 1 }) })), mirror)
   const L = {}
@@ -130,12 +140,12 @@ export function createFilm(canvas, { label } = {}) {
     for (const x of MORPHS) if (p >= x[2]) m = x
     const on = m && p < m[3], A = on ? m[0] : m ? m[1] : 'rose', B = on ? m[1] : A
     const spin = t * 0.07 + Math.min(p, 2) * 0.9
-    pu.tA.value = tex[A]; pu.tB.value = tex[B]; pu.uMix.value = on ? (p - m[2]) / (m[3] - m[2]) : 0; pu.uSwirl.value = on ? m[4] : 0
+    pu.tA.value = form(A); pu.tB.value = form(B); pu.uMix.value = on ? (p - m[2]) / (m[3] - m[2]) : 0; pu.uSwirl.value = on ? m[4] : 0
     pu.uSpinA.value = A === 'rose' ? spin : 0; pu.uSpinB.value = B === 'rose' ? spin : 0
 
     track(CAM, p, c); track(LIGHT, p, n3)
     look.set(c[3], c[4], c[5]); cam.position.set(c[0], c[1], c[2])
-    const whole = p < 1.4 || (p > 4.9 && p < 7.6) || (p > 9.1 && p < 10.1) // scenes whose subject must fit a narrow screen
+    const whole = p < 1.4 || (p > 2 && p < 3) || (p > 4.3 && p < 7.6) || (p > 9.1 && p < 9.7) || p > 11.4 // scenes whose subject must fit a narrow screen
     if (!wide && whole) cam.position.sub(look).multiplyScalar(1.3).add(look)
     cam.position.x += s.mx * 0.22; cam.position.y += s.my * 0.14
     if (p > 4 && p < 9) cam.position.y = Math.max(cam.position.y, FLOOR + 0.12)
@@ -144,21 +154,23 @@ export function createFilm(canvas, { label } = {}) {
     // the subject stands right of centre on wide screens and above centre on narrow ones; the record is centred
     const off = photo ? 0 : 1 - bump(9.58, 9.95, 11.3, 11.5, p), ox = wide ? 0.1 * off : 0, oy = wide ? 0 : 0.17 * off
     cam.setViewOffset(w, h, -ox * w, oy * h, w, h); cam.updateMatrixWorld()
-    all.uPx.value = (h * gl.getPixelRatio()) / (2 * Math.tan((cam.fov * Math.PI) / 360)); all.uTime.value = t; all.uFar.value = 24 + 22 * (bump(7.9, 8.2, 8.95, 9.05, p) + bump(11.4, 11.5, 12.6, 12.8, p)); all.uNet.value = s.net
+    all.uPx.value = (h * gl.getPixelRatio()) / (2 * Math.tan((cam.fov * Math.PI) / 360)); all.uTime.value = t; all.uFar.value = 24 + 22 * (bump(7.9, 8.2, 8.95, 9.05, p) + bump(9.6, 9.9, 11.3, 11.4, p) * 0.5); all.uNet.value = s.net
 
     const O = (k, op, pulse = -1) => { L[k].u.uOp.value = op; L[k].u.uPulse.value = pulse; for (const o of L[k].objs) o.visible = op > 0.004 }
     const inn = s.inn * s.inn, up = 1 - ((t * 0.35) % 1.25)
     L.rose.u.uSpin.value = spin; L.orbit.u.uSpin.value = t * 0.05; L.shell.u.uSpin.value = -t * 0.04
-    O('rose', (1 - ss(1.4, 1.7, p)) * inn * 0.9)
-    O('orbit', (1 - ss(1.3, 1.7, p)) * inn, (t * 0.09) % 1)
+    const bloom = 1 - ss(1.4, 1.7, p) + bump(11.35, 11.42, 12.6, 12.85, p)
+    O('rose', bloom * inn * 0.9)
+    O('orbit', bloom * inn, (t * 0.09) % 1)
     O('shell', bump(0.6, 1, 1.45, 1.75, p) * 0.75)
     O('beams', bump(0.7, 1, 1.4, 1.6, p), (t * 0.45) % 1.3)
     O('streak', bump(1.5, 1.8, 2.05, 2.35, p) * 1.2)
-    O('lattice', bump(2.05, 2.4, 3.75, 4.1, p) * 1.9 + ss(12.75, 13.1, p) * 1.5)
+    O('curve', bump(1.95, 2.25, 2.84, 3.05, p) + ss(12.8, 13.1, p), (t * 0.16) % 1.25)
+    O('field', bump(3, 3.2, 3.85, 4.05, p))
     const dark = bump(7, 7.2, 7.85, 8, p) // disclosure: everything but the one path goes dark
     O('bell', bump(4.2, 4.6, 7.75, 8, p) * (1 - dark * 0.82), p > 4.9 && p < 6 ? up : -1)
     O('path', (bump(4.3, 4.6, 6.05, 6.25, p) + dark) * 0.95, p > 4.9 && p < 6 ? up : (t * 0.25) % 1.2)
-    O('hall', bump(7.95, 8.15, 8.93, 9, p) * 2 + bump(11.42, 11.5, 12.6, 12.85, p) * 1.8)
+    O('hall', bump(7.95, 8.15, 8.93, 9, p) * 2)
     O('net', bump(9.05, 9.25, 9.56, 9.75, p), (t * 0.22) % 1.2)
     pu.uIn.value = s.inn; pu.uDim.value = 1 - dark * 0.72
 
@@ -168,18 +180,18 @@ export function createFilm(canvas, { label } = {}) {
     bu.uC.value.set(0.5 + ox, 0.5 + oy); bu.uRes.value.set(w * pr, h * pr)
     s.flash = bump(8.9, 8.985, 9, 9.1, p)
 
-    const hide = bump(6.1, 6.3, 7, 7.15, p) + bump(8.85, 8.95, 9.1, 9.2, p) + bump(9.5, 9.65, 12.75, 13, p)
+    const hide = bump(6.1, 6.3, 7, 7.15, p) + bump(8.85, 8.95, 9.1, 9.2, p) + bump(9.5, 9.65, 11.36, 11.44, p)
     const lit = inn * Math.max(0, 1 - hide) * (1 - s.net)
     note.u.uOp.value = lit; note.o.position.set(...n3)
     spent.u.uOp.value = bump(6.55, 6.65, 7, 7.2, p) * (1 - s.net) * 0.9
 
     gl.clear(); gl.render(back, cam)
-    if (wet > 0.01 || (p > 7.95 && p < 9) || (p > 11.4 && p < 12.8)) gl.render(mirror, cam)
+    if (wet > 0.01 || (p > 7.95 && p < 9)) gl.render(mirror, cam)
     gl.render(scene, cam)
     return lit
   }
 
-  let last = performance.now(), slow = 0.016
+  let last = performance.now(), slow = 0.016, since = 0, before = 0, was = dpr, capped = false, fine = 0, lifts = 2; const best = dpr
   function frame(now) {
     requestAnimationFrame(frame)
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw)
@@ -187,7 +199,12 @@ export function createFilm(canvas, { label } = {}) {
     if (!s.on || document.hidden) return
     if (raw < 0.2) { // modest graphics: fewer pixels rather than fewer frames
       slow = slow * 0.97 + raw * 0.03
-      if (slow > 0.03 && dpr > 0.9) { dpr = Math.max(0.9, dpr * 0.82); slow = 0.016; size() }
+      if (++since > 90 && slow > 0.03 && !capped) {
+        if (before && slow > before * 0.9) { dpr = was; capped = true; size() } // it did not help, so the frame rate is limited elsewhere, as in Low Power Mode
+        else if (dpr > 0.9) { before = slow; was = dpr; dpr = Math.max(0.9, dpr * 0.82); since = 0; size() }
+      }
+      fine = slow < 0.019 && dpr < best && lifts ? fine + 1 : 0 // a passing hiccup: sharpen again, twice at most
+      if (fine > 300) { dpr = Math.min(best, dpr / 0.82); fine = 0; before = 0; since = 0; lifts--; size() }
     }
     if (!still) s.t += dt
     s.inn = still ? 1 : Math.min(1, s.inn + dt / 2.2)
@@ -198,7 +215,7 @@ export function createFilm(canvas, { label } = {}) {
     if (label) {
       v.set(...n3).project(cam)
       const x = (v.x * 0.5 + 0.5) * s.w, y = (-v.y * 0.5 + 0.5) * s.h
-      const show = v.z < 1 && lit > 0.5 && s.p < 8.8 && !(s.p > 1.45 && s.p < 2.1) && x > 0 && x < s.w - 130 && y > 90
+      const show = v.z < 1 && lit > 0.5 && s.p > 1.95 && s.p < 8.8 && x > 0 && x < s.w - 150 && y > 90 && y < s.h - 120 && (s.wide || y < api.textTop + 8)
       label.style.opacity = show ? 1 : 0; label.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`
     }
     api.onframe?.(s)
@@ -207,7 +224,7 @@ export function createFilm(canvas, { label } = {}) {
   if (!still && matchMedia('(hover:hover)').matches) addEventListener('pointermove', (e) => { s.tx = e.clientX / innerWidth - 0.5; s.ty = 0.5 - e.clientY / innerHeight }, { passive: true })
 
   const api = {
-    state: s, onframe: null,
+    state: s, onframe: null, textTop: Infinity,
     set p(x) { s.want = x }, set net(x) { s.wantNet = x ? 1 : 0 }, set on(x) { s.on = x },
     /** One moment of the film as a picture. */
     photo(p, w, h) {

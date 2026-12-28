@@ -10,6 +10,7 @@
   <!-- @nav -->
   <main id="main" class="wrap">
     <div class="top sm"><p class="lab">The app, Robinhood Chain mainnet</p><h1>Send and receive ETH.</h1><p class="lede">You're on mainnet, so payments use real ETH. The app tests each one before you confirm it.</p></div>
+    <noscript><p class="msg" style="margin-bottom:24px">The app needs JavaScript to talk to your wallet.</p></noscript>
     <div class="shell">
       <div>
         <div class="tabs" role="tablist" aria-label="What to do"><button role="tab" id="t-receive" aria-controls="receive" aria-selected="true">Receive</button><button role="tab" id="t-send" aria-controls="send" aria-selected="false" tabindex="-1">Send</button><button role="tab" id="t-find" aria-controls="find" aria-selected="false" tabindex="-1">Find and withdraw</button></div>
@@ -22,21 +23,21 @@
             <div><p class="fld" style="margin-bottom:8px">Share this to get paid</p><div class="val" id="meta"></div></div>
             <div class="btns"><button class="btn pri sm" data-copy data-from="#meta">Copy address</button><button class="btn line sm" id="register">Link it to my wallet address</button></div>
             <p class="hint" id="regHint">Optional. This puts your quiet address in the public ERC-6538 registry, so people can pay you using your normal wallet address. It costs gas. The payments themselves still aren't linked to you.</p>
-            <details><summary>Viewing key, for an accountant</summary><div class="form"><p class="hint">Anyone with this key can see every payment made to this address, old and new. They can't spend. You can't take it back once you've shared it.</p><div class="val" id="vk" hidden></div><div class="btns"><button class="btn line sm" id="showVk">Show the viewing key</button><button class="btn line sm" id="copyVk" data-copy data-from="#vk" hidden>Copy viewing key</button></div></div></details>
+            <details><summary>Viewing key, for an accountant</summary><div class="form"><p class="hint">Anyone with this key can see every payment made to this address, old and new. They can't spend. You can't take it back once you've shared it. Give your accountant the transaction hashes too, because the search only goes back about 12 hours.</p><div class="val" id="vk" hidden></div><div class="btns"><button class="btn line sm" id="showVk">Show the viewing key</button><button class="btn line sm" id="copyVk" data-copy data-from="#vk" hidden>Copy viewing key</button></div></div></details>
           </div><div id="mReceive" role="status"></div></div></section>
 
         <section class="box" id="send" role="tabpanel" aria-labelledby="t-send" hidden><header>Send ETH</header><form class="in2 form" id="sendForm">
           <label class="fld">To<input class="in" id="to" placeholder="st:robinhoodchain:0x… or a linked 0x wallet address" autocomplete="off" spellcheck="false" required></label>
           <label class="fld">Amount, ETH<input class="in" id="amount" inputmode="decimal" placeholder="0.01" autocomplete="off" required></label>
-          <div id="preview" hidden><dl class="kv"><div><dt>Amount</dt><dd id="pAmt"></dd></div><div><dt>One-time address</dt><dd id="pAddr"></dd></div><div><dt>Network fee, estimated</dt><dd id="pFee"></dd></div><div><dt>Subrosa fee</dt><dd>None</dd></div></dl></div>
+          <div id="preview" hidden><dl class="kv"><div><dt>To</dt><dd id="pTo"></dd></div><div><dt>Amount</dt><dd id="pAmt"></dd></div><div><dt>One-time address</dt><dd id="pAddr"></dd></div><div><dt>Network fee, estimated</dt><dd id="pFee"></dd></div><div><dt>Subrosa fee</dt><dd>None</dd></div></dl></div>
           <p class="hint">Your wallet, the amount and the time will be public. The recipient won't be. The payment and its announcement go out in one transaction, so if one fails, neither goes through.</p>
           <div class="btns"><button class="btn pri" id="sendBtn">Review payment</button><button class="btn line" type="button" id="cancel" hidden>Change it</button></div><div id="mSend" role="status"></div></form></section>
 
         <section class="box" id="find" role="tabpanel" aria-labelledby="t-find" hidden><header>Find payments made to you</header><div class="in2 form">
           <form id="findForm" class="form"><label class="fld">Transaction hash, from the sender<input class="in" id="txh" placeholder="0x…" autocomplete="off" spellcheck="false"></label><div class="btns"><button class="btn pri">Check this payment</button><button class="btn line" type="button" id="scan">Find my payments</button></div></form>
-          <p class="hint"><b>Find my payments</b> goes through about the last 12 hours and takes up to a minute. For anything older, use the transaction hash, or add your own endpoint under Network.</p>
+          <p class="hint"><b>Find my payments</b> goes through about the last 12 hours and takes about a minute. With your own endpoint under Network it can go back about 7 days. For anything older, use the transaction hash.</p>
           <details><summary>Read with someone's viewing key</summary><form id="viewForm" class="form"><label class="fld">Viewing key<input class="in" id="viewIn" placeholder="0x…" autocomplete="off" spellcheck="false"></label><div><button class="btn line sm">Use this key</button></div></form></details>
-          <div id="mFind" role="status"></div><ul class="found" id="found"></ul></div></section>
+          <p class="hint" id="viewOn" hidden>Reading with a viewing key. <button type="button" class="btn line sm" id="viewOff">Use my own keys</button></p><div id="mFind" role="status"></div><ul class="found" id="found"></ul></div></section>
       </div>
 
       <aside class="side">

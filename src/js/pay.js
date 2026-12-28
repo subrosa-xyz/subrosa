@@ -1,7 +1,7 @@
 // What a Subrosa payment is on chain: building it, reading it back, and emptying a one-time address.
-import { encodeFunctionData, decodeFunctionResult, decodeEventLog, encodeEventTopics, parseAbi, isAddress, getAddress } from 'viem'
+import { encodeFunctionData, decodeFunctionResult, decodeEventLog, encodeEventTopics, parseAbi, isAddress, getAddress, keccak256 } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
-import { rpc, ask, num, customRpc, toHex, ADDR, CHAIN, WIDE } from './net.js'
+import { rpc, ask, receipt, num, customRpc, toHex, ADDR, CHAIN, WIDE } from './net.js'
 import { makeStealth, isMine, stealthKey, metaBytes, parseMeta } from './stealth.js'
 
 export const ABI = parseAbi([
@@ -40,17 +40,19 @@ export function buildPayment(from, meta, wei) {
   return { pay, tx: { from, to: ADDR.multicall, value: toHex(wei), data } }
 }
 
+// the amount as announced: anyone can write an announcement, so it is a claim, not a balance
+const announced = (m) => /^0x[0-9a-f]{2}e{48}[0-9a-f]{64}$/i.test(m) ? BigInt('0x' + m.slice(52)) : null
 const TOPICS = encodeEventTopics({ abi: ABI, eventName: 'Announcement', args: { schemeId: 1n } })
 function readLog(log) {
   if (log.address.toLowerCase() !== ADDR.announcer.toLowerCase()) return null
   try {
     const { args } = decodeEventLog({ abi: ABI, data: log.data, topics: log.topics })
     if (args.schemeId !== 1n) return null
-    return { address: args.stealthAddress, ephemeralPub: args.ephemeralPubKey, viewTag: args.metadata.length >= 4 ? args.metadata.slice(0, 4) : '', tx: log.transactionHash, block: Number(BigInt(log.blockNumber)) }
+    return { address: args.stealthAddress, ephemeralPub: args.ephemeralPubKey, viewTag: args.metadata.length >= 4 ? args.metadata.slice(0, 4) : '', amount: announced(args.metadata), tx: log.transactionHash, block: Number(BigInt(log.blockNumber)) }
   } catch { return null }
 }
 export async function announcementsIn(hash) {
-  const r = await rpc('eth_getTransactionReceipt', [hash])
+  const r = await receipt(hash)
   if (!r) return null
   return r.logs.map(readLog).filter(Boolean)
 }
@@ -103,11 +105,27 @@ export async function sweep(found, keys, to) {
   const gas = (est * 12n) / 10n, maxFeePerGas = (BigInt(gasPrice) * 13n) / 10n, value = bal - gas * maxFeePerGas
   if (value <= 0n) throw new Error('What is left here is less than the network fee to move it.')
   const raw = await account.signTransaction({ type: 'eip1559', chainId: CHAIN.id, nonce: Number(BigInt(nonce)), to: getAddress(to), value, gas, maxFeePerGas, maxPriorityFeePerGas: 0n })
-  return { value, fee: gas * maxFeePerGas, raw, send: () => rpc('eth_sendRawTransaction', [raw]) }
+  const hash = keccak256(raw)
+  // if the first answer got lost, a second endpoint may say "already known" or "nonce too low": see whether ours is there
+  const send = async () => {
+    try { await rpc('eth_sendRawTransaction', [raw]) } catch (e) {
+      if (/already known/i.test(e.message)) return hash
+      const unsure = e.code === undefined || /nonce too low/i.test(e.message)
+      for (let i = 0; i < (unsure ? 7 : 1); i++) {
+        if (i) await new Promise((f) => setTimeout(f, 1000))
+        const seen = await rpc('eth_getTransactionByHash', [hash]).catch(() => null) || await receipt(hash).catch(() => null)
+        if (seen) return hash
+      }
+      if (e.code === undefined) throw Object.assign(new Error("The network didn't confirm this, so it may or may not have been sent. Choose Send again to repeat the same withdrawal. It can't go through twice."), { hash })
+      throw e
+    }
+    return hash
+  }
+  return { to: getAddress(to), value, fee: gas * maxFeePerGas, raw, send }
 }
 export async function waitFor(hash, tries = 40) {
   for (let i = 0; i < tries; i++) {
-    const r = await rpc('eth_getTransactionReceipt', [hash]).catch(() => null)
+    const r = await receipt(hash, i % 5 === 4).catch(() => null)
     if (r) { if (r.status !== '0x1') throw new Error('The network rejected this transaction. Nothing was paid except the fee.'); return r }
     await new Promise((f) => setTimeout(f, 1200))
   }

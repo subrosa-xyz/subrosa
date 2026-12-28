@@ -1,18 +1,7 @@
-// Text pages: the rose figure, the protocol demonstration, and the docs reader.
+// Text pages: the protocol demonstration, and the docs reader.
 import { $, $$ } from './ui.js'
+import './figure.js'
 import { randomKeys, makeStealth, isMine, stealthKey, privToAddress } from './stealth.js'
-
-/* the rose on each page's first screen, petal ring by petal ring */
-const g = $('#petals')
-if (g) for (let k = 1; k <= 7; k++) {
-  const size = 20 + k * 15
-  const pts = Array.from({ length: 181 }, (_, i) => {
-    const t = (i / 180) * Math.PI * 2, r = size * (0.84 + 0.16 * Math.abs(Math.sin(t * 2.5 + k * 1.1)))
-    return (200 + r * Math.cos(t)).toFixed(1) + ' ' + (200 + r * Math.sin(t)).toFixed(1)
-  })
-  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-  p.setAttribute('d', 'M' + pts.join('L')); p.setAttribute('opacity', (1.05 - k * 0.11).toFixed(2)); g.append(p)
-}
 
 if ($('#dAgain')) {
   const run = () => {

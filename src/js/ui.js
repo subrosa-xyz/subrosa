@@ -19,10 +19,12 @@ addEventListener('scroll', onScroll, { passive: true }); onScroll()
 $('.skip').addEventListener('click', (e) => { e.preventDefault(); const m = $('#main'); m.tabIndex = -1; m.focus(); m.scrollIntoView() })
 
 function setMenu(open) {
-  btn.setAttribute('aria-expanded', open); document.body.style.overflow = open ? 'hidden' : ''
+  btn.setAttribute('aria-expanded', open); document.documentElement.style.overflow = open ? 'hidden' : ''
+  for (const s of ['#main', '.foot', '#scenes', '#key', '#panel', '#pc']) { const e = $(s); if (e) e.inert = open } // Tab stays in the menu
   if (open) { menu.hidden = false; requestAnimationFrame(() => menu.classList.add('open')) } else { menu.classList.remove('open'); setTimeout(() => { if (btn.getAttribute('aria-expanded') === 'false') menu.hidden = true }, 300) }
 }
 btn.addEventListener('click', () => setMenu(btn.getAttribute('aria-expanded') !== 'true'))
+matchMedia('(min-width:981px)').addEventListener('change', (e) => e.matches && !menu.hidden && setMenu(false))
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); btn.focus() } })
 
 /* Cipher: what is never published is drawn as characters that never settle. Decorative, so hidden from readers. */

@@ -45,10 +45,10 @@ export function keysFromSignature(sig) {
 /** Accepts st:<chain>:0x… or bare hex; one key (33 bytes) serves as both, as the ERC allows. */
 export function parseMeta(str) {
   const m = /^(?:st:[a-z0-9-]+:)?0x([0-9a-f]+)$/i.exec(String(str).trim())
-  if (!m || (m[1].length !== 132 && m[1].length !== 66)) throw new Error('That is not a stealth meta-address.')
+  if (!m || (m[1].length !== 132 && m[1].length !== 66)) throw new Error('That is not a full quiet address or wallet address. Copy the whole address and paste it again.')
   const spendPub = m[1].slice(0, 66), viewPub = m[1].length === 132 ? m[1].slice(66) : spendPub
   for (const k of [spendPub, viewPub]) {
-    try { Point.fromHex(k).assertValidity() } catch { throw new Error('That meta-address holds an invalid key. Ask for it again.') }
+    try { Point.fromHex(k).assertValidity() } catch { throw new Error('That quiet address has a mistake in it. Ask for it again.') }
   }
   return { spendPub: '0x' + spendPub.toLowerCase(), viewPub: '0x' + viewPub.toLowerCase() }
 }

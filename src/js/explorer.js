@@ -1,3 +1,4 @@
+import './figure.js'
 import { $, calm } from './ui.js'
 import { live, block, blockByHash, rpc, num, fmt, utc, short, CHAIN } from './net.js'
 import { announcementsIn } from './pay.js'
@@ -10,17 +11,17 @@ $('#hold').addEventListener('click', (e) => { held = !held; e.target.textContent
 live(({ ok, head, recent, pace }) => {
   const st = $('[data-status]')
   st.classList.toggle('off', !ok); st.textContent = ok ? 'Live' : head ? 'Connection lost. These are the last numbers we got.' : 'Can\'t reach the network right now. Retrying.'
-  if (!head) return
+  if (!head) { $('#rows').innerHTML = '<tr><td colspan="6" style="white-space:normal">Waiting for the network. Blocks will appear here.</td></tr>'; $('#cNow').textContent = 'Waiting for the network'; return }
   $('#xP').textContent = pace.toFixed(2) + ' s'; $('#xF').textContent = (head.fee / 1e9).toFixed(3) + ' gwei'; $('#xL').textContent = fmt(head.l1)
   for (const b of recent) if (!hist.some((h) => h.n === b.n)) hist.push(b)
   hist = hist.sort((a, b) => a.n - b.n).slice(-60)
   $('#xT').textContent = (hist.reduce((a, b) => a + b.txs, 0) / hist.length).toFixed(1)
   draw()
-  if (!held) $('#rows').innerHTML = hist.slice(-16).reverse().map((b) => `<tr><td><a class="u" href="?q=${b.n}">${fmt(b.n)}</a></td><td>${utc(b.ts)}</td><td>${b.txs}</td><td>${fmt(b.gas)}</td><td>${fmt(b.size)} B</td><td>${short(b.hash, 14, 10)}</td></tr>`).join('')
+  if (!held && !$('#rows').contains(document.activeElement)) $('#rows').innerHTML = hist.slice(-16).reverse().map((b) => `<tr><td><a class="u" href="?q=${b.n}">${fmt(b.n)}</a></td><td>${utc(b.ts)}</td><td>${b.txs}</td><td>${fmt(b.gas)}</td><td>${fmt(b.size)} B</td><td>${short(b.hash, 14, 10)}</td></tr>`).join('')
 }, (n) => { $('#xH').textContent = fmt(n) }, { count: 8, every: 6000 })
 
 /* ---------- gas chart: one bar per block, height from zero ---------- */
-const cv = $('#chart'), LEFT = 58
+const cv = $('#chart'), LEFT = 58, slots = () => Math.max(16, hist.length) // the bars fill the width from the start
 function draw() {
   if (!hist.length) return
   const r = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight
@@ -32,7 +33,7 @@ function draw() {
     x.strokeStyle = 'rgba(250,238,233,.1)'; x.beginPath(); x.moveTo(LEFT, y); x.lineTo(W, y); x.stroke()
     x.fillStyle = '#96807B'; x.fillText(((top * k) / 2 / 1e6).toFixed(2) + 'M', 0, y + 4)
   }
-  const w = (W - LEFT) / 60
+  const w = (W - LEFT) / slots()
   hist.forEach((b, i) => {
     const h = Math.max(2, tall * (b.gas / top))
     x.fillStyle = i === hover ? '#FFE3D8' : '#FF7A68'
@@ -42,7 +43,7 @@ function draw() {
   const b = hist[hover]
   $('#cNow').textContent = b ? `Block ${fmt(b.n)}: ${fmt(b.gas)} gas` : 'Newest blocks, as they arrive'
 }
-cv.addEventListener('pointermove', (e) => { const b = cv.getBoundingClientRect(); hover = Math.floor((e.clientX - b.left - LEFT) / ((b.width - LEFT) / 60)); if (hover >= hist.length) hover = -1; draw() })
+cv.addEventListener('pointermove', (e) => { const b = cv.getBoundingClientRect(); hover = Math.floor((e.clientX - b.left - LEFT) / ((b.width - LEFT) / slots())); if (hover >= hist.length) hover = -1; draw() })
 cv.addEventListener('pointerleave', () => { hover = -1; draw() })
 addEventListener('resize', draw)
 

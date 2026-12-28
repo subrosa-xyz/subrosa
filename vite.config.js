@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { resolve, join } from 'node:path'
 
 const pages = ['index', 'protocol', 'privacy', 'research', 'app', 'docs', 'explorer', '404']
 const part = (n) => readFileSync(resolve('src/partials', n + '.html'), 'utf8')
@@ -33,6 +33,24 @@ const partials = {
   handleHotUpdate({ file, server }) { if (file.includes('partials')) server.ws.send({ type: 'full-reload' }) }
 }
 
+// /docs/guide and the rest get a file of their own, so each has its own title and description in searches and link previews.
+const DOCS = {
+  guide: ['App guide', 'How to receive, send, find and withdraw ETH with Subrosa, step by step.'],
+  contracts: ['Contracts and network', 'The Robinhood Chain contracts and endpoints Subrosa uses, and how a payment is built.'],
+  threats: ['Threat model', 'What other people can and can\'t learn from a Subrosa payment.'],
+  limits: ['Limits', 'What Subrosa supports today, how far back it searches, and what stays public.']
+}
+const docs = {
+  name: 'docs',
+  writeBundle(o, bundle) {
+    const src = bundle['docs.html'].source, title = src.match(/<title>(.*?)<\/title>/)[1], text = src.match(/<meta name="description" content="(.*?)">/)[1]
+    mkdirSync(join(o.dir, 'docs'), { recursive: true })
+    for (const [id, [t, d]] of Object.entries(DOCS)) writeFileSync(join(o.dir, 'docs', id + '.html'), src
+      .replaceAll(`>${title}<`, `>${t} | Subrosa docs<`).replaceAll(`"${title}"`, `"${t} | Subrosa docs"`).replaceAll(`"${text}"`, `"${d}"`)
+      .replace('id="overview"', 'id="overview" hidden').replace(`id="${id}" hidden`, `id="${id}"`))
+  }
+}
+
 // Addresses with more than one part, as Nginx serves them in deploy/subrosa-site.conf. Vite finds /app and /docs itself.
 const deep = (req, _, next) => {
   req.url = req.url.replace(/^\/docs\/\w+(?=$|\?)/, '/docs.html').replace(/^\/app\/find\/\w+(?=$|\?)/, '/app.html')
@@ -45,6 +63,6 @@ const addresses = {
 }
 
 export default defineConfig({
-  plugins: [partials, addresses],
+  plugins: [partials, docs, addresses],
   build: { target: 'es2022', rollupOptions: { input: Object.fromEntries(pages.map((p) => [p, resolve(p + '.html')])) } }
 })

@@ -32,23 +32,31 @@ NAMES.forEach((n, i) => {
 })
 const dots = $$('button', ol)
 let audit = false, cur = -1
+const menu = $('#menu')
 function update() {
-  const p = pAt(scrollY); if (movie) movie.p = p
+  const p = pAt(scrollY); let top = Infinity; if (movie) movie.p = p
   bar.style.transform = `scaleX(${Math.min(1, p / 14)})`
   for (const { el, a, b } of caps) {
     const o = ss(a - 0.07, a + 0.07, p) * (1 - ss(b - 0.05, b + 0.06, p)), on = o > 0.01
-    if (on || el.style.visibility !== 'hidden') { el.style.opacity = o.toFixed(3); el.style.visibility = on ? 'visible' : 'hidden'; if (!calm) el.style.transform = `translateY(${((1 - o) * (p < (a + b) / 2 ? 18 : -14)).toFixed(1)}px)` }
+    if (o > 0.5) top = el.firstElementChild.getBoundingClientRect().top
+    // faded, not hidden: screen readers and Tab still reach every caption
+    if (on || el.dataset.on !== '0') { el.dataset.on = on ? 1 : 0; el.style.opacity = o.toFixed(3); el.style.pointerEvents = on ? 'auto' : 'none'; if (!calm) el.style.transform = `translateY(${((1 - o) * (p < (a + b) / 2 ? 18 : -14)).toFixed(1)}px)` }
   }
   const i = Math.min(8, Math.max(0, Math.floor(p + 0.08)))
   $('#scenes').classList.toggle('on', p > 0.5 && p < 8.93)
   if (i !== cur) { dots[cur]?.removeAttribute('aria-current'); dots[i].setAttribute('aria-current', 'true'); cur = i }
   dots[i].style.setProperty('--sp', Math.min(1, Math.max(0, p - i)).toFixed(3))
-  $('#key').classList.toggle('on', (p > 2.9 && p < 8.95) || (p > 9.75 && p < 10.9))
+  $('#key').classList.toggle('on', (p > 3.05 && p < 8.45) || (p > 9.75 && p < 10.9))
   const d = p > 7.1 && p < 7.9; $('#audit').hidden = !d; if (!d && audit) setAudit(false)
   stage.classList.toggle('text', p > 9.02); $('.scrim', stage).style.opacity = p > 9.8 && p < 11.4 ? 0 : 1
-  if (movie) movie.on = scrollY < edges.at(-1) + innerHeight
+  if (movie) { movie.on = menu.hidden; movie.textTop = top } // no drawing behind the open menu
 }
-addEventListener('scroll', update, { passive: true }); update()
+addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update()
+new MutationObserver(update).observe(menu, { attributeFilter: ['hidden'] })
+film.addEventListener('focusin', (e) => { // Tab brings the caption it lands on into view
+  const c = caps.find((x) => x.el.contains(e.target)); if (!c || +c.el.style.opacity > 0.5 || getComputedStyle(c.el).position !== 'fixed') return
+  stop(); scrollTo({ top: c.a <= 0 ? 0 : ((c.a + c.b) / 2) * scene(), behavior: 'instant' })
+})
 if (movie) movie.onframe = (s) => { flash.style.opacity = s.flash.toFixed(3) }
 
 /* ---------- hold the key ---------- */
@@ -60,7 +68,8 @@ keyB.addEventListener('contextmenu', (e) => e.preventDefault())
 const typing = (e) => /INPUT|TEXTAREA/.test(e.target.tagName)
 addEventListener('keydown', (e) => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key.toLowerCase() === 'n' || (e.target === keyB && (e.key === ' ' || e.key === 'Enter'))) { if (e.target === keyB) e.preventDefault(); net(true) } })
 addEventListener('keyup', () => net(false)); addEventListener('blur', () => net(false))
-function setAudit(on) { audit = on; $('#panel').classList.toggle('on', on); $('#audit').textContent = on ? 'Close the view' : "Auditor's view" }
+function setAudit(on) { audit = on; $('#panel').classList.toggle('on', on); root.classList.toggle('audit', on); $('#audit').setAttribute('aria-expanded', on); $('#audit').textContent = on ? 'Close the view' : "Auditor's view" }
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && audit) { setAudit(false); $('#audit').focus() } })
 $('#audit').addEventListener('click', () => setAudit(!audit))
 
 /* ---------- play the film ---------- */
@@ -88,7 +97,7 @@ function make() {
 }
 let drawn = false
 make()
-$('#maker').addEventListener('submit', (e) => { e.preventDefault(); const ms = make(); $('#made').hidden = false; $('#madeNote').textContent = `That took ${ms} ms on your device. The recipient is made up and nothing was sent.` })
+$('#maker').addEventListener('submit', (e) => { e.preventDefault(); const ms = make(); $('#made').hidden = false; $('#madeNote').textContent = `That took ${ms} ms on your device. The recipient is made up and nothing was sent.`; update() })
 
 $('#plain').addEventListener('click', (e) => {
   const b = e.currentTarget, on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on)
@@ -97,10 +106,12 @@ $('#plain').addEventListener('click', (e) => {
 
 /* ---------- the card ---------- */
 async function card() {
-  if (drawn || !movie) return
+  if (drawn) return
   drawn = true; await document.fonts.ready
   const c = $('#card'), x = c.getContext('2d'), W = c.width, H = c.height
-  x.drawImage(movie.photo(0.34, W, H), W * 0.2, -H * 0.03)
+  x.fillStyle = '#0A0607'; x.fillRect(0, 0, W, H)
+  if (movie) x.drawImage(movie.photo(0.34, W, H), W * 0.2, -H * 0.03)
+  else { const r = x.createRadialGradient(W * 0.72, H * 0.45, 0, W * 0.72, H * 0.45, W * 0.4); r.addColorStop(0, 'rgba(163,42,72,.55)'); r.addColorStop(1, 'rgba(163,42,72,0)'); x.fillStyle = r; x.fillRect(0, 0, W, H) }
   const g = x.createLinearGradient(0, 0, W * 0.75, 0); g.addColorStop(0, '#0A0607'); g.addColorStop(0.27, '#0A0607'); g.addColorStop(1, 'rgba(10,6,7,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H)
   const sans = '"Instrument Sans Variable",sans-serif', mono = '"JetBrains Mono Variable",monospace'
   x.fillStyle = '#FAEEE9'; x.font = `600 24px ${sans}`; x.letterSpacing = '8px'; x.fillText('SUBROSA', 64, 88)
@@ -117,9 +128,9 @@ const set = (sel, v) => $$(sel).forEach((e) => { e.textContent = v })
 let rows = false
 live(({ ok, head, recent, pace }) => {
   $$('[data-status]').forEach((e) => { e.classList.toggle('off', !ok); e.textContent = ok ? 'Live' : head ? 'Connection lost. These are the last numbers we got.' : 'Can\'t reach the network right now. Retrying.' })
-  if (!head) return
+  if (!head) { $('#ledger').innerHTML = '<tr><td colspan="7" style="white-space:normal;font:400 14px/1.5 var(--mono)">Waiting for the network. Blocks will appear here.</td></tr>'; return }
   set('[data-pace]', pace.toFixed(2)); set('[data-fee]', (head.fee / 1e9).toFixed(3))
-  $('#blocks').innerHTML = recent.map((b) => `<li><a href="/explorer?q=${b.n}"><span>${String(b.txs).padStart(2, '0')} tx</span><span><b>${fmt(b.n)}</b>${utc(b.ts)} UTC</span><span class="h">${short(b.hash)}</span></a></li>`).join('')
+  if (!$('#blocks').contains(document.activeElement)) $('#blocks').innerHTML = recent.map((b) => `<li><a href="/explorer?q=${b.n}"><span>${String(b.txs).padStart(2, '0')} tx</span><span><b>${fmt(b.n)}</b>${utc(b.ts)} UTC</span><span class="h">${short(b.hash)}</span></a></li>`).join('')
   if (!rows) { $('#ledger').innerHTML = recent.map(() => '<tr><td></td><td></td><td></td><td></td><td></td><td class="hid f"><span data-cipher="16"></span></td><td class="hid"><span data-cipher="20"></span></td></tr>').join(''); cipher($('#ledger')); rows = true; measure() }
   $$('#ledger tr').forEach((tr, i) => { const b = recent[i]; if (!b) return; [fmt(b.n), utc(b.ts), b.txs, fmt(b.gas)].forEach((v, k) => { tr.cells[k].textContent = v }); tr.cells[4].innerHTML = `${fmt(b.size)}<small>bytes</small>` })
 }, (n) => set('[data-height]', fmt(n)))

@@ -52,6 +52,7 @@ npm run test:mainnet   # simulates a payment on live chain state, sends nothing
 | `src/js/net.js` | Network endpoints and contract addresses |
 | `src/js/app.js` | The app page |
 | `src/js/film.js`, `src/js/film-world.js` | The particle film on the home page |
+| `src/js/figure.js`, `src/js/rose.js` | The moving figures on the other pages, and the rose they share with the film |
 | `src/css/site.css` | Colours and shared styles |
 | `deploy/` | Nginx configuration |
 | `brand/` | Artwork for X, and the page that renders it |
